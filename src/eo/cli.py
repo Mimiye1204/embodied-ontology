@@ -241,6 +241,24 @@ def cmd_hardware_build(crud, args) -> int:
     return 0
 
 
+def cmd_capability(crud, args) -> int:
+    """能力字典视图（含部件硬件规格），输出给存量调度中台。"""
+    import json
+    from .capability import build_capability_dictionary
+
+    d = build_capability_dictionary(crud.store, robot_id=args.robot)
+    print(json.dumps(d, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_align(crud, args) -> int:
+    """本体字段 vs 平台 Robot 模型字段对齐校验。"""
+    from .capability import alignment_report_text, validate_field_alignment
+
+    print(alignment_report_text(validate_field_alignment()))
+    return 0
+
+
 def cmd_view(crud, args) -> int:
     from .views import build_capability_view, view_as_jsonld
     view = build_capability_view(crud.store, robot_id=args.robot)
@@ -401,6 +419,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--robot", help="只含指定机器人")
     p.add_argument("--jsonld", action="store_true", help="输出 JSON-LD（否则纯 JSON）")
     p.add_argument("--out")
+    p = sub.add_parser("capability", help="能力字典视图（含部件硬件规格）")
+    p.add_argument("--robot")
+    p = sub.add_parser("align", help="本体字段 vs 平台 Robot 字段对齐校验")
     sub.add_parser("action-list", help="列出受控动作（ActionType 注册表）")
     p = sub.add_parser("action", help="执行受控动作")
     p.add_argument("action"); p.add_argument("params", help="参数 JSON")
@@ -443,6 +464,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_dtc(None, args)
     if args.cmd == "obd":
         return cmd_obd(None, args)
+    if args.cmd == "align":
+        return cmd_align(None, args)
     try:
         crud = _load(args)
     except ValidationError as e:
@@ -456,6 +479,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "action": cmd_action, "action-list": cmd_action_list,
         "intercept": cmd_intercept, "path": cmd_path, "root-cause": cmd_root_cause,
         "deps": cmd_deps, "inspect": cmd_inspect, "view": cmd_view,
+        "capability": cmd_capability, "align": cmd_align,
         "platform-telemetry": cmd_platform_telemetry,
         "hardware-build": cmd_hardware_build, "dataset": cmd_dataset,
         "evaluate": cmd_evaluate, "dtc": cmd_dtc, "obd": cmd_obd,
