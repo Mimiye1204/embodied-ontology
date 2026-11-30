@@ -29,12 +29,10 @@ def test_classify_faults(mutable_store):
     assert "eo:part/ti5/six-axis-force" not in derived_entities
 
 
-def test_classify_healthy_parts_no_derived(store):
-    """fleet 世界有活跃事件 fault-001，但部件健康 → 根因=事件，无派生告警（规则按部件健康驱动）。"""
+def test_classify_clean_baseline(store):
+    """基线世界（fleet，fault-001 已 resolved + 部件健康）→ 无根源故障、无派生告警。"""
     c = classify_faults(store)
-    roots = [r["entity"] for r in c.root_faults]
-    assert "eo:event/fault-001" in roots
-    assert c.derived_alarms == []
+    assert c.root_faults == [] and c.derived_alarms == []
 
 
 def test_associate_telemetry(store):

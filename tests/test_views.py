@@ -40,11 +40,22 @@ class TestCapabilityView:
         assert caps["force-control"]["healthy"] is False
         assert caps["power-grasp"]["healthy"] is True  # 依赖隔离
 
-    def test_active_fault_entry(self, store):
-        view = build_capability_view(store, robot_id="eo:robot/ti5")
+    def test_active_fault_entry(self, mutable_store):
+        # 基线世界（fleet）是干净的；注入一个活跃故障事件验证视图反映
+        from eo.graph.loader import load_entities
+        load_entities(mutable_store, [{
+            "id": "eo:event/fault-x", "type": "FaultEvent", "label": "测试故障",
+            "of_mode": "eo:faultmode/force-sensor-failure",
+            "affects_bodypart": "eo:part/ti5/six-axis-force",
+            "severity": "critical", "status": "active",
+            "detected_at": "2026-11-27T12:00:00+08:00",
+            "reported_by": "eo:robot/ti5",
+            "created_at": "2026-11-27T12:00:00+08:00",
+        }])
+        view = build_capability_view(mutable_store, robot_id="eo:robot/ti5")
         faults = view["robots"][0]["active_faults"]
-        assert any(f["event_id"] == "eo:event/fault-001" for f in faults)
-        f = next(f for f in faults if f["event_id"] == "eo:event/fault-001")
+        assert any(f["event_id"] == "eo:event/fault-x" for f in faults)
+        f = next(f for f in faults if f["event_id"] == "eo:event/fault-x")
         assert f["mode_code"] == "force-sensor-failure"
 
 
