@@ -187,6 +187,15 @@ def cmd_obd(crud, args) -> int:
     return 0
 
 
+def cmd_flow(crud, args) -> int:
+    """完整业务链路全流程演示（一键串联端到端闭环）。"""
+    from .flow import flow_text, run_flow
+    steps = run_flow(os.path.join(ROOT, "examples", "fleet.json"),
+                     task_id=args.task, dtc=args.dtc)
+    print(flow_text(steps))
+    return 0
+
+
 def cmd_evaluate(crud, args) -> int:
     """故障溯源评测报告（一致性 + 根因准确交叉验证）。"""
     import json
@@ -477,6 +486,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--out")
     p = sub.add_parser("evaluate", help="故障溯源评测报告（一致性+根因准确）")
     p.add_argument("--tasks", help="任务 id（逗号分隔）")
+    p = sub.add_parser("flow", help="完整业务链路全流程演示（一键串联）")
+    p.add_argument("--task", default="eo:task/grasp-egg", help="演示任务 id")
+    p.add_argument("--dtc", default="C1001", help="注入的 DTC 故障码")
     p = sub.add_parser("dtc", help="接收 DTC → 根因+级联告警+安全约束判断")
     p.add_argument("code", help="诊断故障码（如 C1001）")
     p = sub.add_parser("obd", help="OBD 诊断服务：上报多 DTC 合并故障链路推理")
@@ -490,6 +502,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_dataset(None, args)
     if args.cmd == "evaluate":
         return cmd_evaluate(None, args)
+    if args.cmd == "flow":
+        return cmd_flow(None, args)
     if args.cmd == "dtc":
         return cmd_dtc(None, args)
     if args.cmd == "obd":
