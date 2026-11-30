@@ -377,6 +377,22 @@ def cmd_inspect(crud, args) -> int:
     return 0
 
 
+def cmd_consistency(crud, args) -> int:
+    """本体全链路一致性校验：Schema → 规则 → 时序 → 导出 四层互相印证。"""
+    from .consistency import check_consistency, report_text
+    from .timeseries import SqliteTelemetryStore
+    from .timeseries.binding import BindingRegistry
+
+    ts = SqliteTelemetryStore(":memory:")
+    ts.insert("eo:robot/ti5", "battery", 86.0, "2026-11-25T10:00:00")
+    ts.insert("eo:part/ti5/six-axis-force", "force_reading", 4.0, "2026-11-25T10:00:01")
+    ts.insert("eo:part/ti5/wrist", "joint_angle", 32.0, "2026-11-25T10:00:01")
+    bindings = BindingRegistry(crud.store, ts)
+    report = check_consistency(crud.store, telemetry=ts, bindings=bindings)
+    print(report_text(report))
+    return 0 if report.all_pass else 1
+
+
 def cmd_action(crud, args) -> int:
     from .actions import build_registry
     reg = build_registry(crud)
@@ -448,6 +464,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("id")
     p = sub.add_parser("inspect", help="调试图查询 + 根源/派生告警分类")
     p.add_argument("id", help="任务 id")
+    sub.add_parser("consistency", help="本体全链路一致性校验（Schema→规则→时序→导出）")
     p = sub.add_parser("platform-telemetry", help="本体 → 平台遥测桥接（docs/06）")
     p.add_argument("--robot", default="eo:robot/ti5")
     p = sub.add_parser("hardware-build", help="硬件蓝图 → 本体的自动生成")
@@ -492,7 +509,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "action": cmd_action, "action-list": cmd_action_list,
         "intercept": cmd_intercept, "permission": cmd_permission, "path": cmd_path, "root-cause": cmd_root_cause,
         "deps": cmd_deps, "inspect": cmd_inspect, "view": cmd_view,
-        "capability": cmd_capability, "align": cmd_align,
+        "capability": cmd_capability, "align": cmd_align, "consistency": cmd_consistency,
         "platform-telemetry": cmd_platform_telemetry,
         "hardware-build": cmd_hardware_build, "dataset": cmd_dataset,
         "evaluate": cmd_evaluate, "dtc": cmd_dtc, "obd": cmd_obd,
