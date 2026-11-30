@@ -318,6 +318,17 @@ def cmd_intercept(crud, args) -> int:
     return 0
 
 
+def cmd_permission(crud, args) -> int:
+    """任务执行权限判断（Link 可达性 + Action 拦截/下发权限）。"""
+    from .actions import build_registry
+    from .permission import check_execution_permission, permission_text
+
+    registry = build_registry(crud)
+    p = check_execution_permission(crud.store, args.id, registry=registry)
+    print(permission_text(p))
+    return 0 if p.allowed else 1
+
+
 def cmd_path(crud, args) -> int:
     from .graph.traversal import format_path, shortest_path
     path = shortest_path(crud.store, args.src, args.dst)
@@ -427,6 +438,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("action"); p.add_argument("params", help="参数 JSON")
     p.add_argument("--actor", default="cli")
     p = sub.add_parser("intercept", help="动作拦截检查（Gate B）"); p.add_argument("id")
+    p = sub.add_parser("permission", help="任务执行权限（Link 可达性 + Action 拦截/下发）")
+    p.add_argument("id")
     p = sub.add_parser("path", help="两点最短路径查询")
     p.add_argument("src"); p.add_argument("dst")
     p = sub.add_parser("root-cause", help="故障根因溯源（症状→因果链→根因）")
@@ -477,7 +490,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "set": cmd_set, "unset": cmd_unset, "link": cmd_link, "unlink": cmd_unlink,
         "delete": cmd_delete, "validate": cmd_validate, "jsonld-validate": cmd_jsonld_validate, "export": cmd_export,
         "action": cmd_action, "action-list": cmd_action_list,
-        "intercept": cmd_intercept, "path": cmd_path, "root-cause": cmd_root_cause,
+        "intercept": cmd_intercept, "permission": cmd_permission, "path": cmd_path, "root-cause": cmd_root_cause,
         "deps": cmd_deps, "inspect": cmd_inspect, "view": cmd_view,
         "capability": cmd_capability, "align": cmd_align,
         "platform-telemetry": cmd_platform_telemetry,

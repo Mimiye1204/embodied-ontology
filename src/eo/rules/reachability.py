@@ -14,6 +14,7 @@ from typing import List, Optional
 
 from ..graph.base import GraphStore
 from ..graph.traversal import neighbors, traverse
+from .framework import RuleContext, RuleSpec
 
 
 @dataclass
@@ -97,3 +98,20 @@ def check_reachability(store: GraphStore, task_id: str) -> ReachabilityResult:
             result.verdict = "infeasible"
 
     return result
+
+
+def _reachability_rule(ctx: RuleContext) -> None:
+    """任务可达性规则：为每个任务断言 verdict 事实（带证明链，健康变更后自动失效重推）。"""
+    for task in ctx.nodes("Task"):
+        r = check_reachability(ctx.store, task.id)
+        ctx.assert_(task.id, "verdict", r.verdict, evidence=r.problems or ["可达"])
+
+
+# 任务可达性规则（融入规则引擎：verdict 成为派生事实，可 explain 回溯）
+REACHABILITY_RULE = RuleSpec(
+    name="task_reachability",
+    description="任务可达性判定（任务→能力→部件覆盖 + 健康 + 指派范围）",
+    category="reachability",
+    priority=600,
+    fire=_reachability_rule,
+)
