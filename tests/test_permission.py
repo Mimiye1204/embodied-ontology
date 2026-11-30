@@ -34,6 +34,16 @@ def test_permission_terminal(crud):
     assert p.dispatchable is False and p.allowed is False
 
 
+def test_dispatch_terminal_blocked(crud):
+    """终态任务下发：状态不变，返回「不可下发」（Gate B 的下发权限门生效）。"""
+    crud.set_property("eo:task/carry-cup", "status", "succeeded")
+    result = build_registry(crud).execute("task.dispatch", actor="test",
+                                          task_id="eo:task/carry-cup")
+    assert result.ok
+    assert crud.get("eo:task/carry-cup")["status"] == "succeeded"  # 未被改成 executing
+    assert any("不可下发" in m for m in result.messages)
+
+
 def test_reachability_rule(store):
     eng = RuleEngine(store)
     eng.add_rules([REACHABILITY_RULE])

@@ -170,22 +170,27 @@ class ActionRegistry:
 
 # ================================================================ 内建动作
 def _dispatch_task(ctx: ActionContext, **p: Any) -> ActionResult:
-    """task.dispatch：Gate B（可达性 + 拦截）→ 状态迁移 + verdict 写回。"""
+    """task.dispatch：Gate B 执行权限（可达性 + 拦截 + 下发权限）→ 状态迁移。"""
+    from .permission import check_execution_permission  # 惰性导入防循环
+
     task_id = p["task_id"]
-    r = check_reachability(ctx.crud.store, task_id)
-    patches: List[Dict[str, Any]] = [{"id": task_id, "verdict": r.verdict}]
-    if r.verdict == "infeasible":
+    perm = check_execution_permission(ctx.crud.store, task_id)
+    patches: List[Dict[str, Any]] = [{"id": task_id, "verdict": perm.verdict}]
+
+    if not perm.reachable:
         patches.append({"id": task_id, "status": "failed"})
-        msgs = [f"✗ 不可达：{'；'.join(r.problems)}"]
+        msgs = [f"✗ 不可达：{'；'.join(perm.reasons)}"]
+    elif perm.interceptions:
+        patches.append({"id": task_id, "status": "intercepted"})
+        hits = intercept_action(ctx.crud.store, task_id)   # 取改写建议
+        msgs = [f"⛔ 拦截 {len(hits)} 项："] + \
+               [f"    [{h.kind}] {h.rewrite}" for h in hits]
+    elif not perm.dispatchable:
+        msgs = [f"✗ 不可下发（终态）：{'；'.join(perm.reasons)}"]
     else:
-        hits = intercept_action(ctx.crud.store, task_id)
-        if hits:
-            patches.append({"id": task_id, "status": "intercepted"})
-            msgs = [f"⛔ 拦截 {len(hits)} 项："] + \
-                   [f"    [{h.kind}] {h.rewrite}" for h in hits]
-        else:
-            patches.append({"id": task_id, "status": "executing"})
-            msgs = ["✓ 放行 → executing"]
+        patches.append({"id": task_id, "status": "executing"})
+        msgs = ["✓ 放行 → executing"]
+
     ctx.crud.apply(patches)
     return ActionResult(True, "task.dispatch", target=task_id,
                         messages=msgs, patches=patches)
