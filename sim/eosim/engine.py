@@ -148,6 +148,10 @@ class SimulationEngine:
     def inject_fault(self, mode_id: str, t: int):
         return self.injector.inject(mode_id, t)
 
+    def inject_dtc(self, dtc_code: str, t: int):
+        """OBD DTC 回流仿真复现（健康故障 + 遥测异常）。"""
+        return self.injector.inject_dtc(dtc_code, t)
+
     def reachability(self, task_id: str):
         return check_reachability(self.store, task_id)
 
