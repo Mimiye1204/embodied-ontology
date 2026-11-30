@@ -17,9 +17,16 @@ from typing import Any, Dict, List, Optional
 from .graph import GraphStore, MemoryStore
 from .graph.loader import load_entities
 from .jsonld.exchange import export_jsonld
-from .schema import concrete_classes, link_slots, scalar_slots
+from .schema import concrete_classes, link_slots, scalar_slots, schema_view
 from .shacl import validate_entities_structured
-from .shacl.validate import ValidationReport
+from .shacl.validate import ValidationReport, Violation
+
+# 业务唯一键字段（变更这些需全量校验 L1 唯一性）
+UNIQUE_KEY_FIELDS = {
+    "Robot": {"serial"}, "Site": {"code"}, "Capability": {"code"},
+    "FaultMode": {"mode_code"}, "TelemetryMetric": {"metric_code"},
+    "Object": {"object_code"},
+}
 
 
 class CRUDError(Exception):
@@ -57,14 +64,69 @@ class OntologyCRUD:
         self.store.clear()
         load_entities(self.store, list(self.entities.values()))
 
-    def _commit(self, new_state: Dict[str, Dict[str, Any]], action: str) -> None:
-        report = validate_entities_structured(list(new_state.values()))
-        if not report.conforms:
-            raise ValidationError(report)
+    def _commit(self, new_state: Dict[str, Dict[str, Any]], action: str,
+                skip_full_validation: bool = False) -> None:
+        if not skip_full_validation:
+            report = validate_entities_structured(list(new_state.values()))
+            if not report.conforms:
+                raise ValidationError(report)
         if new_state != self.entities:
             self.version += 1   # 仅实际变更才计数（幂等写不触发事实失效）
         self.entities = new_state
         self._rebuild()
+
+    # ---- 增量校验（知识库优化）：标量更新走快速校验，链接/唯一键/新建走全量 ----
+    def _is_scalar_only(self, updates: List[Dict[str, Any]]) -> bool:
+        for u in updates:
+            existing = self.entities.get(u.get("id"))
+            if existing is None:
+                return False                       # 新建 → 全量
+            etype = existing.get("type")
+            for slot in u:
+                if slot in ("id", "type"):
+                    continue
+                if slot in link_slots(etype) or slot in UNIQUE_KEY_FIELDS.get(etype, set()):
+                    return False                   # 链接/唯一键变化 → 全量
+        return True
+
+    def _check_scalar_updates(self, updates: List[Dict[str, Any]]) -> Optional[str]:
+        """快速校验标量更新（枚举/数值域/类型）；返回错误或 None。"""
+        sv = schema_view()
+        enums = getattr(sv.schema, "enums", {})
+        types = getattr(sv.schema, "types", {})
+        for u in updates:
+            eid = u["id"]
+            etype = u.get("type") or (self.entities.get(eid) or {}).get("type")
+            if not etype:
+                return f"实体 {eid} 类型未知"
+            for slot, val in u.items():
+                if slot in ("id", "type") or val is None or slot in link_slots(etype):
+                    continue
+                s = sv.induced_slot(slot, etype)
+                if s is None:
+                    continue
+                rng = s.range
+                if rng in enums:
+                    allowed = set(sv.get_enum(rng).permissible_values)
+                    if val not in allowed:
+                        return f"{eid}.{slot} 值 {val!r} 不在枚举 {sorted(allowed)}"
+                elif rng in types or rng in ("integer", "float", "double"):
+                    if isinstance(val, bool):
+                        continue
+                    if not isinstance(val, (int, float)):
+                        return f"{eid}.{slot} 值 {val!r} 非数值"
+                    t = types.get(rng)
+                    minv = getattr(t, "minimum_value", None) if t else None
+                    maxv = getattr(t, "maximum_value", None) if t else None
+                    if minv is not None and val < minv:
+                        return f"{eid}.{slot} 值 {val} < 下限 {minv}"
+                    if maxv is not None and val > maxv:
+                        return f"{eid}.{slot} 值 {val} > 上限 {maxv}"
+                elif rng == "boolean" and not isinstance(val, bool):
+                    return f"{eid}.{slot} 值 {val!r} 非布尔"
+                elif rng == "string" and not isinstance(val, str):
+                    return f"{eid}.{slot} 值 {val!r} 非字符串"
+        return None
 
     # ================================================================ Object
     def create(self, entity: Dict[str, Any]) -> None:
@@ -195,8 +257,11 @@ class OntologyCRUD:
 
     # ================================================================ 批量写
     def apply(self, updates: List[Dict[str, Any]], action: str = "batch") -> None:
-        """批量补丁：浅合并（None=保留现值）→ Gate A 全量校验 → 原子提交。
+        """批量补丁：浅合并（None=保留现值）→ Gate A 校验 → 原子提交。
 
+        校验策略（知识库优化）：
+          - 标量-only 更新（无链接/唯一键/新建）→ 快速标量校验（枚举/数值域/类型）
+          - 链接/唯一键变化或新建 → 全量 SHACL（L0+L1）
         一个批次整体校验：要么全部落地，要么全部拒绝。
         """
         new_state = {k: dict(v) for k, v in self.entities.items()}
@@ -213,7 +278,15 @@ class OntologyCRUD:
                 if u.get("type") not in concrete_classes():
                     raise CRUDError(f"未知 ObjectType '{u.get('type')}'")
                 new_state[eid] = dict(u)
-        self._commit(new_state, action)
+
+        if self._is_scalar_only(updates):
+            err = self._check_scalar_updates(updates)
+            if err:
+                raise ValidationError(ValidationReport(
+                    conforms=False, violations=[Violation("@document", err)]))
+            self._commit(new_state, action, skip_full_validation=True)
+        else:
+            self._commit(new_state, action)
 
     # ================================================================ 校验/导出
     def validate(self) -> ValidationReport:

@@ -14,17 +14,20 @@ class MemoryStore(GraphStore):
     def __init__(self) -> None:
         self._nodes: Dict[str, Node] = {}
         self._edges: List[Edge] = []
+        self.version: int = 0   # 变更计数：图查询缓存据此失效
 
     # ---- 写入 ----
     def add_node(self, id: str, type: str, properties: Optional[Dict[str, Any]] = None) -> Node:
         node = Node(id, type, dict(properties or {}))
         self._nodes[id] = node
+        self.version += 1
         return node
 
     def add_edge(self, src: str, dst: str, type: str,
                  properties: Optional[Dict[str, Any]] = None) -> Edge:
         edge = Edge(src, dst, type, dict(properties or {}))
         self._edges.append(edge)
+        self.version += 1
         return edge
 
     # ---- 读取 ----
@@ -70,3 +73,4 @@ class MemoryStore(GraphStore):
     def clear(self) -> None:
         self._nodes.clear()
         self._edges.clear()
+        self.version += 1

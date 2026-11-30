@@ -24,6 +24,7 @@ class Neo4jStore(GraphStore):
 
         self._driver = GraphDatabase.driver(uri, auth=(user, password))
         self._db = database
+        self.version: int = 0   # 本地写操作计数（与 MemoryStore 接口一致）
 
     def _write(self, query: str, **params: Any) -> None:
         with self._driver.session(database=self._db) as session:
@@ -42,6 +43,7 @@ class Neo4jStore(GraphStore):
             f"SET n:{_safe_label(type)}, n.entity_type = $type, n += $props",
             id=id, type=type, props=props,
         )
+        self.version += 1
         return Node(id, type, props)
 
     def add_edge(self, src: str, dst: str, type: str,
@@ -54,6 +56,7 @@ class Neo4jStore(GraphStore):
             f"MERGE (a)-[r:{rel}]->(b) SET r += $props",
             src=src, dst=dst, props=props,
         )
+        self.version += 1
         return Edge(src, dst, type, props)
 
     # ---- 读取 ----
