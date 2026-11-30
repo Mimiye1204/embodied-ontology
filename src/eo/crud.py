@@ -111,11 +111,17 @@ class OntologyCRUD:
                     if val not in allowed:
                         return f"{eid}.{slot} 值 {val!r} 不在枚举 {sorted(allowed)}"
                 elif rng in types or rng in ("integer", "float", "double"):
+                    t = types.get(rng)
+                    base = getattr(t, "typeof", None) if t is not None else rng
+                    # 自定义类型按基底分派：datetime/string 基底 → 字符串语义，非数值
+                    if base in ("datetime", "date", "time", "string", "uri", "uriorcurie"):
+                        if not isinstance(val, str):
+                            return f"{eid}.{slot} 值 {val!r} 非时间戳/字符串"
+                        continue
                     if isinstance(val, bool):
                         continue
                     if not isinstance(val, (int, float)):
                         return f"{eid}.{slot} 值 {val!r} 非数值"
-                    t = types.get(rng)
                     minv = getattr(t, "minimum_value", None) if t else None
                     maxv = getattr(t, "maximum_value", None) if t else None
                     if minv is not None and val < minv:

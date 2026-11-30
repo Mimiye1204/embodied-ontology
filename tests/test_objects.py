@@ -77,6 +77,15 @@ class TestObjectUpdateDelete:
         with pytest.raises(CRUDError):
             crud.update("eo:object/cup", {"id": "eo:x"})
 
+    def test_timestamp_scalar_update_accepted(self, crud):
+        # 回归：updated_at/deadline 是 timestamp（typeof datetime），
+        # 快速标量校验不得把 ISO 时间字符串误判为「非数值」
+        crud.update("eo:task/carry-cup", {"updated_at": "2026-11-24T10:00:10+08:00"})
+        assert crud.get("eo:task/carry-cup")["updated_at"] == "2026-11-24T10:00:10+08:00"
+        crud.update("eo:task/carry-cup", {"deadline": "2026-12-01T00:00:00+08:00"})
+        assert crud.get("eo:task/carry-cup")["deadline"] == "2026-12-01T00:00:00+08:00"
+        assert crud.validate().conforms
+
     def test_soft_delete(self, crud):
         crud.create(dict(PEN))
         crud.delete("eo:object/pen")
