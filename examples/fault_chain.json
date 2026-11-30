@@ -1,0 +1,85 @@
+[
+  {
+    "id": "eo:faultmode/force-sensor-drift",
+    "type": "FaultMode",
+    "label": "六维力传感器漂移",
+    "mode_code": "force-sensor-drift",
+    "affects_bodypart": [
+      "eo:part/ti5/six-axis-force"
+    ],
+    "affects_capability": [
+      "eo:cap/force-control"
+    ],
+    "default_severity": "warning",
+    "dtc_code": "C1010",
+    "created_at": "2026-11-28T08:00:00+08:00"
+  },
+  {
+    "id": "eo:faultmode/arm-push-failure",
+    "type": "FaultMode",
+    "label": "手臂推进失效（冗余级联 A）",
+    "mode_code": "arm-push-failure",
+    "affects_bodypart": [
+      "eo:part/ti5/arm"
+    ],
+    "affects_capability": [
+      "eo:cap/pour",
+      "eo:cap/push"
+    ],
+    "default_severity": "critical",
+    "dtc_code": "C1021",
+    "created_at": "2026-11-28T08:10:00+08:00"
+  },
+  {
+    "id": "eo:faultmode/base-push-failure",
+    "type": "FaultMode",
+    "label": "底盘推进失效（冗余级联 B）",
+    "mode_code": "base-push-failure",
+    "affects_bodypart": [
+      "eo:part/ti5/base"
+    ],
+    "affects_capability": [
+      "eo:cap/locomotion",
+      "eo:cap/push"
+    ],
+    "default_severity": "critical",
+    "dtc_code": "C1022",
+    "created_at": "2026-11-28T08:11:00+08:00"
+  },
+  {
+    "id": "eo:event/chain-drift",
+    "type": "FaultEvent",
+    "label": "六维力传感器漂移（降级告警）",
+    "of_mode": "eo:faultmode/force-sensor-drift",
+    "affects_bodypart": "eo:part/ti5/six-axis-force",
+    "severity": "warning",
+    "status": "active",
+    "detected_at": "2026-11-28T09:00:00+08:00",
+    "reported_by": "eo:robot/ti5",
+    "created_at": "2026-11-28T09:00:00+08:00"
+  },
+  {
+    "id": "eo:event/chain-arm",
+    "type": "FaultEvent",
+    "label": "手臂推进失效（冗余级联 A）",
+    "of_mode": "eo:faultmode/arm-push-failure",
+    "affects_bodypart": "eo:part/ti5/arm",
+    "severity": "critical",
+    "status": "active",
+    "detected_at": "2026-11-28T09:10:00+08:00",
+    "reported_by": "eo:robot/ti5",
+    "created_at": "2026-11-28T09:10:00+08:00"
+  },
+  {
+    "id": "eo:event/chain-base",
+    "type": "FaultEvent",
+    "label": "底盘推进失效（冗余级联 B）",
+    "of_mode": "eo:faultmode/base-push-failure",
+    "affects_bodypart": "eo:part/ti5/base",
+    "severity": "critical",
+    "status": "active",
+    "detected_at": "2026-11-28T09:11:00+08:00",
+    "reported_by": "eo:robot/ti5",
+    "created_at": "2026-11-28T09:11:00+08:00"
+  }
+]

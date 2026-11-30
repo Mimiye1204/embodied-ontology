@@ -1,0 +1,23 @@
+[
+  {
+    "id": "eo:object/dumbbell",
+    "type": "Object",
+    "label": "哑铃",
+    "object_code": "OBJ-DUMBBELL",
+    "weight_kg": 5.0,
+    "surface": "dry",
+    "created_at": "2026-11-28T08:00:00+08:00"
+  },
+  {
+    "id": "eo:task/lift-dumbbell",
+    "type": "Task",
+    "label": "举哑铃",
+    "status": "pending",
+    "requires_capability": [
+      "eo:cap/power-grasp"
+    ],
+    "involves_object": "eo:object/dumbbell",
+    "assigned_to": "eo:robot/ti5",
+    "created_at": "2026-11-28T08:01:00+08:00"
+  }
+]

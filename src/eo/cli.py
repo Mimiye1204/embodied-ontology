@@ -187,6 +187,13 @@ def cmd_obd(crud, args) -> int:
     return 0
 
 
+def cmd_samples(crud, args) -> int:
+    """扩充 Demo 样例演示（故障链路 / 时序 / Action 用例）。"""
+    from .samples import run_samples, samples_text
+    print(samples_text(run_samples(os.path.join(ROOT, "examples"))))
+    return 0
+
+
 def cmd_flow(crud, args) -> int:
     """完整业务链路全流程演示（一键串联端到端闭环）。"""
     from .flow import flow_text, run_flow
@@ -489,6 +496,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = sub.add_parser("flow", help="完整业务链路全流程演示（一键串联）")
     p.add_argument("--task", default="eo:task/grasp-egg", help="演示任务 id")
     p.add_argument("--dtc", default="C1001", help="注入的 DTC 故障码")
+    sub.add_parser("samples", help="扩充 Demo 样例演示（故障链路/时序/Action 用例）")
     p = sub.add_parser("dtc", help="接收 DTC → 根因+级联告警+安全约束判断")
     p.add_argument("code", help="诊断故障码（如 C1001）")
     p = sub.add_parser("obd", help="OBD 诊断服务：上报多 DTC 合并故障链路推理")
@@ -504,6 +512,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_evaluate(None, args)
     if args.cmd == "flow":
         return cmd_flow(None, args)
+    if args.cmd == "samples":
+        return cmd_samples(None, args)
     if args.cmd == "dtc":
         return cmd_dtc(None, args)
     if args.cmd == "obd":
