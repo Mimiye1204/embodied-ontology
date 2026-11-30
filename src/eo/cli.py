@@ -171,6 +171,22 @@ def cmd_dtc(crud, args) -> int:
     return 0 if d is not None else 1
 
 
+def cmd_obd(crud, args) -> int:
+    """OBD 诊断服务：上报多个 DTC，合并故障链路推理。"""
+    import json
+    from .obd import OBDService, report_text
+
+    fleet = json.load(open(os.path.join(ROOT, "examples", "fleet.json"), encoding="utf-8"))
+    faults = json.load(open(os.path.join(ROOT, "examples", "faults.json"), encoding="utf-8"))
+    svc = OBDService(fleet + faults)
+    for code in args.codes:
+        if svc.report(code) is None:
+            print(f"✗ 未知 DTC {code}")
+            return 1
+    print(report_text(svc.diagnose()))
+    return 0
+
+
 def cmd_evaluate(crud, args) -> int:
     """故障溯源评测报告（一致性 + 根因准确交叉验证）。"""
     import json
@@ -391,6 +407,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--tasks", help="任务 id（逗号分隔）")
     p = sub.add_parser("dtc", help="接收 DTC → 根因+级联告警+安全约束判断")
     p.add_argument("code", help="诊断故障码（如 C1001）")
+    p = sub.add_parser("obd", help="OBD 诊断服务：上报多 DTC 合并故障链路推理")
+    p.add_argument("codes", nargs="+", help="DTC 码列表（如 C1001 C1003）")
 
     args = parser.parse_args(argv)
     # hardware-build / dataset 从独立数据源生成，不依赖 state 文件
@@ -402,6 +420,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_evaluate(None, args)
     if args.cmd == "dtc":
         return cmd_dtc(None, args)
+    if args.cmd == "obd":
+        return cmd_obd(None, args)
     try:
         crud = _load(args)
     except ValidationError as e:
@@ -417,7 +437,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "deps": cmd_deps, "view": cmd_view,
         "platform-telemetry": cmd_platform_telemetry,
         "hardware-build": cmd_hardware_build, "dataset": cmd_dataset,
-        "evaluate": cmd_evaluate, "dtc": cmd_dtc,
+        "evaluate": cmd_evaluate, "dtc": cmd_dtc, "obd": cmd_obd,
     }
     return handlers[args.cmd](crud, args)
 
