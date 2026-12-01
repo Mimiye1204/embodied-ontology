@@ -52,7 +52,7 @@ schema/embodied_ontology.yaml （LinkML，单一事实来源，v1.1.0）
 # 本体底座整体自检（Schema→对象→链路→规则→动作→导出→视图 联调，11 段）
 .venv/Scripts/python.exe selfcheck.py
 
-# 单元测试（170 项，按关注点分文件：对象/链路/规则/校验/动作/时序/诊断/评测）
+# 单元测试（178 项，按关注点分文件：对象/链路/规则/校验/动作/时序/诊断/评测）
 .venv/Scripts/python.exe -m pytest tests/ -q          # 全量
 .venv/Scripts/python.exe -m pytest tests/test_rules.py -v   # 只看规则执行结果
 .venv/Scripts/python.exe tests/run_tests.py           # 等价入口
