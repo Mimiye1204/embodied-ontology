@@ -1,6 +1,6 @@
 # 02 · Neo4j 节点-边映射规范
 
-> 对象：LinkML Schema（v1.0.0）→ Neo4j 的确定性映射规则。
+> 对象：LinkML Schema（v1.1.0）→ Neo4j 的确定性映射规则。
 > 目的：任何一方（Python 加载器 / Go 后端 / 手工 Cypher）按本规范实现，产物图完全一致，且与 JSON-LD 双向无损。
 
 ## 1. 总则

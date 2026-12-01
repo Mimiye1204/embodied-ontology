@@ -1,7 +1,7 @@
 # 01 · LinkML 本体 Schema 设计
 
-> 对象：`schema/embodied_ontology.yaml`（v1.0.0）
-> 定位：单一事实来源（TBox），驱动 Neo4j 映射（docs/02）、SHACL 形状（docs/03）、JSON-LD @context、图加载器。改这里一处，下游全部跟随。
+> 对象：`schema/embodied_ontology.yaml`（v1.1.0）
+> 定位：单一事实来源（TBox），驱动 Neo4j 映射（docs/02）、SHACL 形状（docs/03）、JSON-LD @context（docs/08）、图加载器。改这里一处，下游全部跟随。
 
 ## 1. 定位与设计目标
 
@@ -49,7 +49,7 @@
 | `Object` | 环境物体（affordance） | 慢变 | object_code 可空=未知物体 |
 | `Task` | 任务：需求+指派+生命周期 | 快变 | verdict 为规则引擎写回缓存 |
 | `Constraint` | 约束库（拦截依据） | 慢变 | expression + suggested_rewrite 数据化 |
-| `FaultMode` | 故障模式库（传播依据） | 慢变 | 模式→部件/能力，见 ADR-1 |
+| `FaultMode` | 故障模式库（传播依据） | 慢变 | 模式→部件/能力（`affects_*`），`dtc_code` 映射车载 DTC 诊断码，见 ADR-1 |
 | `FaultEvent` | 故障事件 | 快变 | 经 of_mode 关联模式库 |
 | `ActionLog` | 写回审计 | 只增 | 见 ADR-3 |
 | `TelemetryMetric` | 测点注册表 | 慢变 | 时序库键域，见 ADR-2 |
@@ -61,7 +61,7 @@
 
 ### 4.1 单位与数值域
 
-单位语义进入类型定义而非槽名后缀兜底：`mass_kg / torque_nm / force_n / speed_ms / percent / sampling_hz / retention_days`。数值域（`minimum_value`/`maximum_value`）由 L0 SHACL 强制（如 `weight_kg ≥ 0`、`priority ∈ [0,10]`）。
+单位语义进入类型定义而非槽名后缀兜底：`count`(integer) / `mass_kg` / `torque_nm` / `force_n` / `speed_ms` / `percent` / `sampling_hz` / `retention_days` 均为数值类型（`typeof: integer/float`），`timestamp` 为时间类型（`typeof: datetime`，ISO-8601 字符串）。数值域（`minimum_value`/`maximum_value`）由 L0 SHACL 强制（如 `weight_kg ≥ 0`、`priority ∈ [0,10]`）。
 
 ### 4.2 Link 清单（方向 = 存储方向，遍历可双向）
 
@@ -95,7 +95,9 @@
 
 ## 5. 枚举目录
 
-`RobotStatus`(online/offline/maintenance/decommissioned) · `TaskStatus`(pending/dispatched/executing/succeeded/failed/canceled/intercepted) · `HealthStatus`(ok/degraded/fault) · `SurfaceType`(dry/slippery/rough) · `ConstraintType`(torque/load/pose/gripper/speed/workspace) · `Severity`(info/warning/critical) · `FaultStatus`(active/acknowledged/resolved) · `MetricValueType`(float/int/bool) · `VerdictType`(feasible/constrained/infeasible/rewrite)
+`RobotStatus`(online/offline/maintenance/decommissioned) · `TaskStatus`(pending/dispatched/executing/succeeded/failed/canceled/intercepted) · `HealthStatus`(ok/degraded/fault) · `SurfaceType`(dry/slippery/rough) · `ConstraintType`(torque/load/pose/gripper/speed/workspace) · `Severity`(info/warning/critical) · `FaultStatus`(active/acknowledged/resolved) · `MetricValueType`(float/int/bool) · `MetricAggregation`(last/avg/min/max/count/rate) · `VerdictType`(feasible/constrained/infeasible/rewrite)
+
+> 动态属性槽（`current_battery` / `current_force` / `current_angle` / `progress`）标注 `dynamic: true`，不落图库——由时序绑定读取器（`BindingRegistry`）按 `TelemetryMetric.binds_to → aggregation` 声明按需物化（见 docs/04 §1）。
 
 ## 6. 关键设计决策（ADR）
 
@@ -125,7 +127,7 @@
 
 ## 8. 与演示版（0.1）差异清单
 
-| 演示版 | v1.0.0 | 理由 |
+| 演示版 | v1.1.0 | 理由 |
 |---|---|---|
 | 无 Robot/Site | Robot 台账 + Site 场地 | 多机器人编队 |
 | 无任务生命周期 | Task.status/priority/deadline/assigned_to | 调度平台对接 |
