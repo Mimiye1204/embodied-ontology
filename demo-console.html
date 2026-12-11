@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>具身本体论引擎 · 业务剧本演示</title>
+<style>
+  :root{
+    --bg:#0a0b0e; --surface:#131418; --surface2:#1a1b21; --line:#26282e;
+    --text:#e8e8e6; --muted:#8a8d96;
+    --hi:#57c7ff; --ok:#0ca30c; --warn:#fab219; --bad:#e66767;
+    --obj:#3987e5; --prop:#199e70; --cap:#d95926; --body:#9085e9; --sensor:#2bb3c0;
+    --act:#d1548f;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text);
+        font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif; }
+  .mono{ font-family:Consolas,"Courier New",monospace; }
+
+  header{ display:flex; align-items:center; gap:14px; padding:12px 18px;
+          border-bottom:1px solid var(--line); background:var(--surface); position:sticky; top:0; z-index:20; }
+  header h1{ font-size:16px; margin:0; font-weight:700; }
+  header .sub{ color:var(--muted); font-size:12px; }
+  header .spacer{ flex:1; }
+  .pill{ background:var(--surface2); border:1px solid var(--line); border-radius:20px;
+         padding:4px 12px; font-size:12px; color:var(--muted); }
+  .pill b{ color:var(--hi); font-weight:600; }
+  button{ cursor:pointer; border:1px solid var(--line); background:var(--surface2);
+          color:var(--text); border-radius:8px; padding:6px 14px; font-size:13px; transition:.15s; }
+  button:hover{ border-color:var(--hi); }
+  button.primary{ background:#10222e; border-color:var(--hi); color:var(--hi); font-weight:600; }
+  button.danger:hover{ border-color:var(--bad); color:var(--bad); }
+  button:disabled{ opacity:.4; cursor:not-allowed; }
+
+  main{ display:grid; grid-template-columns:300px minmax(0,1fr) 360px; gap:12px; padding:12px 18px; min-height:calc(100vh - 60px); }
+  @media (max-width:1280px){ main{ grid-template-columns:1fr; } }
+
+  .col{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .card{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .card h3{ margin:0 0 10px; font-size:13.5px; font-weight:600; display:flex; align-items:center; }
+  .card h3 .n{ color:var(--muted); font-weight:400; font-size:11.5px; margin-left:auto; }
+
+  /* ---------- 剧本播放器 ---------- */
+  .script{ display:flex; flex-direction:column; gap:6px; }
+  .step{ border:1px solid var(--line); border-radius:10px; padding:9px 11px; cursor:pointer;
+         background:var(--surface2); transition:.15s; position:relative; }
+  .step:hover{ border-color:var(--hi); }
+  .step.active{ border-color:var(--hi); background:#10222e; }
+  .step.done{ border-color:#1c3a24; }
+  .step.done .idx{ background:var(--ok); color:#fff; }
+  .step .idx{ display:inline-block; width:20px; height:20px; border-radius:50%; background:var(--surface);
+              color:var(--muted); font-size:11px; line-height:20px; text-align:center; margin-right:8px; }
+  .step.active .idx{ background:var(--hi); color:#000; }
+  .step .t{ font-weight:600; font-size:13px; display:inline; }
+  .step .d{ color:var(--muted); font-size:11.5px; margin-top:3px; }
+  .playbar{ display:flex; gap:8px; margin-top:10px; }
+  .playbar button{ flex:1; }
+
+  /* ---------- 图 ---------- */
+  .graph-wrap{ overflow:auto; border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:8px; }
+  .legend{ display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--muted); margin:2px 0 6px; }
+  .legend i{ display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
+  svg.graph{ display:block; min-width:1150px; }
+  .node{ cursor:pointer; }
+  .node text{ pointer-events:none; user-select:none; }
+  .node.dim{ opacity:0.15; }
+  .edge{ fill:none; stroke:#2e3138; stroke-width:1.3; }
+  .edge.hl{ stroke:var(--hi); stroke-width:2; }
+  .edge.cascade{ stroke:var(--bad); stroke-width:2.2; }
+  .edge.dim{ opacity:0.08; }
+
+  /* ---------- 时序曲线 ---------- */
+  .chart{ width:100%; display:block; background:var(--surface2); border-radius:8px; }
+
+  /* ---------- 推理面板 ---------- */
+  .verdict-badge{ display:inline-block; font-size:12px; padding:2px 10px; border-radius:12px; border:1px solid currentColor; font-weight:600; }
+  .proof{ margin:6px 0 0; padding:0; list-style:none; font-size:12.5px; }
+  .proof li{ padding:1px 0; }
+  .proof li .ik{ color:var(--hi); }
+  .proof li .ifail{ color:var(--bad); }
+  .dep{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .dep .tag{ font-size:11px; padding:2px 8px; border-radius:8px; background:var(--surface2); border:1px solid var(--line); }
+  .dep .tag.cap{ color:var(--cap); border-color:var(--cap); }
+  .dep .tag.body{ color:var(--body); border-color:var(--body); }
+  .dep .tag.rob{ color:var(--hi); border-color:var(--hi); }
+  .root{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; }
+  .root .r{ font-size:12.5px; }
+  .root .r b{ color:var(--bad); }
+  .cascade-flow{ margin-top:8px; font-size:12.5px; }
+  .cascade-flow .row{ margin:4px 0; }
+  .nbadge{ display:inline-block; border:1px solid var(--bad); color:var(--bad); border-radius:5px; padding:0 6px; font-size:11.5px; }
+  .cbbadge{ display:inline-block; border:1px solid var(--cap); color:var(--cap); border-radius:5px; padding:0 6px; font-size:11.5px; }
+  .arr{ color:var(--muted); margin:0 4px; }
+
+  .empty{ color:var(--muted); font-size:12.5px; text-align:center; padding:14px 0; }
+  .muted{ color:var(--muted); }
+  .ok{ color:var(--ok); } .warn{ color:var(--warn); } .bad{ color:var(--bad); }
+
+  #toast{ position:fixed; bottom:20px; right:20px; max-width:440px; background:var(--surface);
+          border:1px solid var(--hi); border-radius:12px; padding:12px 14px; z-index:100;
+          display:none; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+  #toast.show{ display:block; }
+  #toast .t{ font-weight:600; font-size:13px; margin-bottom:6px; }
+  #toast .m{ font-size:12.5px; } #toast .m.ok{color:var(--ok)} #toast .m.bad{color:var(--bad)} #toast .m.warn{color:var(--warn)}
+  #toast .close{ float:right; cursor:pointer; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>具身本体论引擎 · 业务剧本演示</h1>
+  <span class="sub">本体驱动业务闭环 · 抓鸡蛋故障全链路</span>
+  <span class="spacer"></span>
+  <span class="pill">实体 <b id="entCount">…</b></span>
+  <span class="pill" id="statusPill">连接中…</span>
+  <button class="danger" onclick="hardReset()">↺ 重置</button>
+</header>
+
+<main>
+  <!-- 左：剧本 -->
+  <div class="col">
+    <div class="card">
+      <h3>业务剧本 <span class="n">点击步骤跳转 · 可自动播放</span></h3>
+      <div class="script" id="script"></div>
+      <div class="playbar">
+        <button class="primary" id="playBtn" onclick="togglePlay()">▶ 自动播放</button>
+        <button id="stepBtn" onclick="nextStep()">下一步</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>任务 <span class="n">点「下发」走 Gate B</span></h3>
+      <div id="tasks"></div>
+    </div>
+  </div>
+
+  <!-- 中：图 + 时序 -->
+  <div class="col">
+    <div class="graph-wrap">
+      <div class="legend" id="legend"></div>
+      <svg class="graph" id="graph"></svg>
+    </div>
+    <div class="card">
+      <h3>遥测时序 <span class="n">TimescaleDB · 力读数 force_reading</span></h3>
+      <div id="chartWrap"></div>
+    </div>
+  </div>
+
+  <!-- 右：推理面板 -->
+  <div class="col">
+    <div class="card">
+      <h3>推理面板 <span class="n" id="reasonTitle">未选中任务</span></h3>
+      <div id="reason"></div>
+    </div>
+    <div class="card">
+      <h3>故障传播 <span class="n">模式库驱动级联</span></h3>
+      <div id="cascade"></div>
+    </div>
+  </div>
+</main>
+
+<div id="toast"><span class="close" onclick="hideToast()">✕</span><div class="t" id="toastTitle"></div><div id="toastBody"></div></div>
+
+<script>
+const BASE = "http://localhost:8091";
+const TOKEN = "test-ontology-token";
+const TCOLOR = {Task:"#d1548f", Capability:"#d95926", BodyPart:"#9085e9",
+                Object:"#3987e5", Constraint:"#199e70", Robot:"#57c7ff",
+                Site:"#6b7280", FaultMode:"#e66767", FaultEvent:"#fab219",
+                ActionLog:"#2bb3c0", TelemetryMetric:"#6b7280"};
+const TLABEL = {Task:"任务", Capability:"能力", BodyPart:"部件", Object:"物体",
+                Constraint:"约束", Robot:"机器人", Site:"场地", FaultMode:"故障模式",
+                FaultEvent:"故障事件", ActionLog:"审计", TelemetryMetric:"测点"};
+const COLUMNS = ["Task","Capability","BodyPart","Object","Constraint","Robot","FaultMode","FaultEvent"];
+const VERDICT = {feasible:{i:"✓",t:"可实现",c:"#0ca30c"},
+                 constrained:{i:"⚠",t:"受约束",c:"#fab219"},
+                 infeasible:{i:"✗",t:"不可达",c:"#e66767"}};
+
+let G = {nodes:[], edges:[]}, focusTask = "eo:task/grasp-egg", telemetryBuf = [];
+let cur = -1, playing = false, playTimer = null;
+
+async function api(path, opts={}) {
+  const r = await fetch(BASE + path, {
+    ...opts,
+    headers: { "X-Internal-Token": TOKEN, "Content-Type":"application/json", ...(opts.headers||{}) }
+  });
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+function toast(t, msgs, kind){ const el=document.getElementById("toast");
+  document.getElementById("toastTitle").textContent=t;
+  const cls={ok:"ok",bad:"bad",warn:"warn"}[kind]||"warn";
+  document.getElementById("toastBody").innerHTML=(Array.isArray(msgs)?msgs:[msgs]).map(m=>`<div class="m ${cls}">${m}</div>`).join("");
+  el.classList.add("show"); clearTimeout(el._h); el._h=setTimeout(hideToast,7000); }
+function hideToast(){ document.getElementById("toast").classList.remove("show"); }
+
+/* ================= 剧本 ================= */
+const SCRIPT = [
+  {t:"本体就绪", d:"51 实体 · ti5 在线 · 13 ObjectType 全量装载（Neo4j + TimescaleDB）", act:null},
+  {t:"下发「抓鸡蛋」", d:"调度中台下发任务 → Gate B 可达性 + 拦截检查 → 放行", act:async()=>{
+      const r = await api(`/internal/ontology/tasks/${encodeURIComponent(focusTask)}/dispatch`,{method:"POST"});
+      await showReason(focusTask); return r.messages; }},
+  {t:"遥测上报", d:"六维力传感器读数 12.0 → 4.0 N 递减（写入 TimescaleDB）", act:async()=>{
+      telemetryBuf = [12.0, 11.5, 9.0, 4.0];
+      const pts = telemetryBuf.map((v,i)=>({entity_ref:"eo:part/ti5/six-axis-force", metric_code:"force_reading", value:v}));
+      await api("/internal/ontology/telemetry",{method:"POST",body:JSON.stringify({points:pts})});
+      renderChart(); return ["已写入 4 条 force_reading 测点，读数从 12.0 降至 4.0 N"]; }},
+  {t:"OBD 报 DTC → 故障注入", d:"DTC C1001 → 映射 force-sensor-failure → 部件置 fault", act:async()=>{
+      const r = await api("/internal/ontology/faults",{method:"POST",body:JSON.stringify({mode_id:"eo:faultmode/force-sensor-failure"})});
+      await refresh(); await showReason(focusTask); return r.messages; }},
+  {t:"故障传播", d:"能力 force-control 失效 → 抓鸡蛋/捏硬币不可达 · 端杯子依赖隔离", act:async()=>{
+      await renderCascade(); await showReason(focusTask); return ["力控失效已级联：抓鸡蛋 ✗ · 捏硬币 ✗ · 端杯子 ✓（走包握）"]; }},
+  {t:"根因定位", d:"反向依赖链回溯 → 六维力传感器", act:async()=>{
+      const rc = (await api(`/internal/ontology/reason/${encodeURIComponent(focusTask)}`)).root_cause;
+      return rc.length ? [`根因：${rc.map(c=>c.entity).join("、")}（health=fault）`] : ["未定位到根因"]; }},
+  {t:"恢复", d:"重置世界 → 全部能力与任务恢复", act:async()=>{
+      const r = await api("/internal/ontology/reset",{method:"POST"}); telemetryBuf=[];
+      await refresh(); await showReason(focusTask); renderChart(); renderCascade();
+      return [`已重置 ${r.count} 个实体，故障清除`]; }},
+];
+
+function renderScript(){
+  document.getElementById("script").innerHTML = SCRIPT.map((s,i)=>{
+    const cls = i===cur?"active":(i<cur?"done":"");
+    return `<div class="step ${cls}" onclick="gotoStep(${i})">
+      <span class="idx">${i<cur?"✓":i+1}</span><span class="t">${s.t}</span>
+      <div class="d">${s.d}</div></div>`;
+  }).join("");
+  document.getElementById("playBtn").textContent = playing ? "⏸ 暂停" : "▶ 自动播放";
+  document.getElementById("stepBtn").disabled = playing;
+}
+async function gotoStep(i){
+  cur = i; renderScript();
+  const s = SCRIPT[i];
+  if (s.act) {
+    try { const msgs = await s.act(); toast(`步骤 ${i+1}：${s.t}`, msgs, "ok"); }
+    catch(e){ toast(`步骤 ${i+1}：${s.t} 失败`, e.message, "bad"); }
+  } else { await refresh(); }
+}
+async function nextStep(){ if (cur < SCRIPT.length-1) await gotoStep(cur+1); else { playing=false; renderScript(); } }
+async function togglePlay(){
+  if (playing){ playing=false; clearTimeout(playTimer); renderScript(); return; }
+  playing = true; renderScript();
+  if (cur >= SCRIPT.length-1) cur = -1;
+  const run = async () => {
+    while (playing && cur < SCRIPT.length-1) {
+      await gotoStep(cur+1);
+      if (!playing) break;
+      await new Promise(r=>playTimer=setTimeout(r, 2200));
+    }
+    playing=false; renderScript();
+  };
+  run();
+}
+
+/* ================= 渲染 ================= */
+function renderTasks(tasks){
+  document.getElementById("tasks").innerHTML = tasks.map(t=>{
+    const v = VERDICT[t.verdict]||{i:"·",t:t.verdict||"待评估",c:"#8a8d96"};
+    return `<div class="step" style="cursor:pointer" onclick="focusTask='${t.id}';showReason('${t.id}')">
+      <span class="idx" style="background:${v.c};color:#000">${v.i}</span><span class="t">${t.label||t.id}</span>
+      <span class="badge" style="color:${v.c};font-size:11px;float:right">${v.t}</span>
+      <div class="d mono">${t.id}</div></div>`;
+  }).join("");
+}
+
+/* 图布局 */
+function layout(){
+  const byCol = COLUMNS.map(c=>G.nodes.filter(n=>n.type===c).sort((a,b)=>a.id.localeCompare(b.id)));
+  const step=40, W=160, Hh=32, maxN=Math.max(1,...byCol.map(a=>a.length));
+  const H=Math.max(460,maxN*step+70), pos={};
+  byCol.forEach((arr,ci)=>{ const x=15+ci*172, y0=(H-arr.length*step)/2;
+    arr.forEach((n,j)=>{pos[n.id]={x,y:y0+j*step+20};}); });
+  return {pos,H,W:15+COLUMNS.length*172,Wn:W,Hn:Hh};
+}
+function faultyParts(){ return G.nodes.filter(n=>n.health==="fault").map(n=>n.id); }
+function cascadeSets(){
+  const fp = new Set(faultyParts());
+  const caps = new Set(), tasks = new Set(), edges = new Set();
+  G.edges.forEach(e=>{
+    if (e.type==="provides_capability" && fp.has(e.src)){ caps.add(e.dst); edges.add(e); }
+    if (e.type==="requires_capability" && caps.has(e.dst)){ tasks.add(e.src); edges.add(e); }
+  });
+  return {fp, caps, tasks, edges};
+}
+function renderGraph(){
+  const svg=document.getElementById("graph"), {pos,H,W,Wn,Hn}=layout();
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const cs = cascadeSets(), focusSet = new Set([focusTask]);
+  G.edges.forEach(e=>{ if(e.src===focusTask) focusSet.add(e.dst); });
+  let s="";
+  G.edges.forEach(e=>{
+    const a=pos[e.src],b=pos[e.dst]; if(!a||!b) return;
+    const cls = cs.edges.has(e)?"edge cascade":(focusSet.has(e.dst)&&e.src===focusTask?"edge hl":"edge dim");
+    const x1=a.x+Wn,y1=a.y+Hn/2,x2=b.x,y2=b.y+Hn/2,mid=(x1+x2)/2;
+    s+=`<path class="${cls}" d="M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}"></path>`;
+  });
+  G.nodes.forEach(n=>{
+    const p=pos[n.id]; if(!p) return;
+    const c=TCOLOR[n.type]||"#6b7280", faulty=n.health==="fault";
+    const cascade = cs.fp.has(n.id)||cs.caps.has(n.id)||cs.tasks.has(n.id);
+    const dim = (cs.fp.size && !cascade && n.type!=="Robot") ? " dim":"";
+    const stroke = faulty?"#e66767":(cs.caps.has(n.id)?"#d95926":c);
+    const label=(n.label||n.id).slice(0,10);
+    s+=`<g class="node${dim}" onclick="focusTask='${n.id}';if('${n.type}'==='Task')showReason('${n.id}')">`
+      +`<rect x="${p.x}" y="${p.y}" width="${Wn}" height="${Hn}" rx="7" fill="#141519" stroke="${stroke}" stroke-width="${faulty?1.8:1}" stroke-opacity="${faulty||cascade?1:0.5}"></rect>`
+      +`<rect x="${p.x}" y="${p.y}" width="4" height="${Hn}" rx="2" fill="${stroke}"></rect>`
+      +`<text x="${p.x+12}" y="${p.y+20}" fill="#e8e8e6" font-size="12">${label}</text>`
+      +(faulty?`<text x="${p.x+Wn-10}" y="${p.y+20}" fill="#e66767" font-size="12" text-anchor="end">⚠</text>`:"")
+      +`</g>`;
+  });
+  svg.innerHTML=s;
+  document.getElementById("legend").innerHTML = COLUMNS.map(c=>`<span><i style="background:${TCOLOR[c]}"></i>${TLABEL[c]}</span>`).join("")
+    +`<span><i style="background:#e66767"></i>故障</span><span><i style="background:#e66767"></i>级联失效</span>`;
+}
+
+/* 时序曲线 */
+function renderChart(){
+  const el=document.getElementById("chartWrap");
+  if(!telemetryBuf.length){ el.innerHTML='<div class="empty">暂无遥测数据（执行「遥测上报」步骤后显示）</div>'; return; }
+  const W=520,H=140,pad=28, xs=i=>pad+i*(W-pad*2)/(telemetryBuf.length-1), ys=v=>H-pad-(v/14)*(H-pad*2);
+  const pts=telemetryBuf.map((v,i)=>`${xs(i)},${ys(v)}`).join(" ");
+  const drop=Math.round((telemetryBuf[0]-telemetryBuf[telemetryBuf.length-1])/telemetryBuf[0]*100);
+  el.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}">
+    <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#26282e"/>
+    <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="#26282e"/>
+    <polyline fill="none" stroke="#2bb3c0" stroke-width="2.5" points="${pts}"/>
+    ${telemetryBuf.map((v,i)=>`<circle cx="${xs(i)}" cy="${ys(v)}" r="4" fill="#2bb3c0"><title>${v} N</title></circle>`).join("")}
+    ${telemetryBuf.map((v,i)=>`<text x="${xs(i)}" y="${H-pad+14}" fill="#8a8d96" font-size="9" text-anchor="middle">${v}</text>`).join("")}
+    <text x="${W-20}" y="${ys(telemetryBuf[telemetryBuf.length-1])-10}" fill="#fab219" font-size="11" text-anchor="end">⚠ 骤降 ${drop}%</text>
+    </svg>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">force_reading 12.0 → 4.0 N · 传感器信号衰减（已写入 TimescaleDB）</div>`;
+}
+
+/* 推理面板 */
+async function showReason(id){
+  focusTask=id;
+  document.getElementById("reasonTitle").textContent = id;
+  try{
+    const r=await api(`/internal/ontology/reason/${encodeURIComponent(id)}`);
+    const v=VERDICT[r.verdict]||{i:"·",t:r.verdict,c:"#8a8d96"};
+    let h=`<div><span class="verdict-badge" style="color:${v.c}">${v.i} ${v.t}</span>
+      <span class="mono muted" style="font-size:11px;margin-left:8px">${r.task_id}</span></div>`;
+    h+=`<ul class="proof">${r.proof.map(p=>{
+        const bad=/✗|不可达|无提供|故障/.test(p);
+        return `<li class="${bad?'ifail':'ik'}">${p}</li>`;}).join("")}</ul>`;
+    if(r.interceptions.length){
+      h+=`<div style="margin-top:6px;border-top:1px dashed var(--line);padding-top:6px">${r.interceptions.map(x=>
+        `<div style="font-size:12px;margin:3px 0"><span class="nbadge">${x.kind}</span> <span class="muted">${x.reason}</span><div class="warn">→ ${x.rewrite}</div></div>`).join("")}</div>`;
+    }
+    h+=`<div class="dep">${(r.dependency.capabilities||[]).map(c=>`<span class="tag cap">${c}</span>`).join("")}
+         ${(r.dependency.parts||[]).map(p=>`<span class="tag body">${p}</span>`).join("")}
+         ${r.dependency.robot?`<span class="tag rob">${r.dependency.robot}</span>`:""}</div>`;
+    if(r.root_cause.length){
+      h+=`<div class="root">${r.root_cause.map(c=>`<div class="r">根因 <b>${c.entity}</b>（${c.entity_type}）<div class="muted" style="font-size:11px">${c.evidence.join("<br>")}</div></div>`).join("")}</div>`;
+    }
+    document.getElementById("reason").innerHTML=h;
+  }catch(e){ document.getElementById("reason").innerHTML=`<div class="empty">${e.message}</div>`; }
+}
+
+/* 故障传播级联 */
+async function renderCascade(){
+  const el=document.getElementById("cascade");
+  const fp=faultyParts();
+  if(!fp.length){ el.innerHTML='<div class="empty">无活跃故障（执行「故障注入」步骤后显示级联）</div>'; return; }
+  try{
+    const egg=await api(`/internal/ontology/reason/${encodeURIComponent("eo:task/grasp-egg")}`);
+    const pinch=await api(`/internal/ontology/reason/${encodeURIComponent("eo:task/pinch-coin")}`);
+    const cup=await api(`/internal/ontology/reason/${encodeURIComponent("eo:task/carry-cup")}`);
+    const V=x=>VERDICT[x.verdict]||{i:"·",t:x.verdict,c:"#8a8d96"};
+    el.innerHTML=`<div class="cascade-flow">
+      <div class="row"><span class="nbadge">⚠ ${fp.join(", ")}</span><span class="arr">→</span>故障部件</div>
+      <div class="row"><span class="arr">→</span>能力失效 <span class="cbbadge">force-control</span></div>
+      <div class="row" style="border-top:1px dashed var(--line);padding-top:5px">
+        <div style="margin:3px 0"><span style="color:${V(egg).c}">${V(egg).i}</span> 抓鸡蛋 <span class="muted">→ ${V(egg).t}</span></div>
+        <div style="margin:3px 0"><span style="color:${V(pinch).c}">${V(pinch).i}</span> 捏硬币 <span class="muted">→ ${V(pinch).t}</span></div>
+        <div style="margin:3px 0"><span style="color:${V(cup).c}">${V(cup).i}</span> 端杯子 <span class="muted">→ ${V(cup).t}（依赖隔离）</span></div>
+      </div></div>`;
+  }catch(e){ el.innerHTML=`<div class="empty">${e.message}</div>`; }
+}
+
+/* 刷新 */
+async function refresh(){
+  try{
+    const [graph,tasks]=await Promise.all([api("/internal/ontology/graph"),api("/internal/ontology/tasks")]);
+    G=graph; renderTasks(tasks); renderGraph();
+    document.getElementById("entCount").textContent=graph.nodes.length;
+    document.getElementById("statusPill").innerHTML='<span style="color:var(--ok)">● 引擎在线</span>';
+  }catch(e){
+    document.getElementById("statusPill").innerHTML='<span style="color:var(--bad)">● 引擎未连接</span>';
+  }
+}
+async function hardReset(){
+  try{ await api("/internal/ontology/reset",{method:"POST"}); telemetryBuf=[]; cur=-1; playing=false;
+       await refresh(); renderChart(); renderCascade(); await showReason(focusTask); renderScript();
+       toast("已重置","世界已还原到初始状态","ok");
+  }catch(e){ toast("重置失败",e.message,"bad"); }
+}
+
+/* 初始化 */
+renderScript();
+refresh();
+showReason(focusTask);
+renderChart();
+renderCascade();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

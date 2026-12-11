@@ -227,7 +227,10 @@ def _report_fault(ctx: ActionContext, **p: Any) -> ActionResult:
     """fault.report：按故障模式库上报（建事件 + 部件置 fault + 传播）。"""
     mode_id = p["mode_id"]
     mode = ctx.crud.get(mode_id)
-    parts = [x for x in mode.get("affects_bodypart", [])] if mode else []
+    # affects_bodypart 是多值 Link：原始数据为列表，但 hydrate 回读（Neo4j→实体）
+    # 单值时会拍平成字符串，这里统一归一为列表，避免迭代成单字符。
+    affects = mode.get("affects_bodypart", []) if mode else []
+    parts = list(affects) if isinstance(affects, list) else ([affects] if affects else [])
     if not parts:
         return ActionResult(False, "fault.report", target=mode_id,
                             messages=[f"模式 {mode_id} 不存在或无关联部件"])
