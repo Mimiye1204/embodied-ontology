@@ -1,0 +1,28 @@
+# 虚拟环境 / 依赖
+.venv/
+venv/
+
+# Python 产物
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# 版本控制
+.git/
+.gitignore
+
+# 运行/临时产物
+sim/outputs/
+state/
+*.db
+generated/report.html
+generated/demo-*
+
+# IDE
+.vscode/
+.idea/
+
+# 文档（镜像内不需要）
+docs/*.html

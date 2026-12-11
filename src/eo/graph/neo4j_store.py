@@ -16,6 +16,19 @@ def _safe_label(label: str) -> str:
     return "`" + label.replace("`", "") + "`"
 
 
+def _resolve_type(props: Dict[str, Any], labels: List[str]) -> str:
+    """从 entity_type 属性（优先）或标签解析实体类型，排除 :Entity 元标签干扰。
+
+    add_node 会写 n.entity_type = $type；这里弹出并作为权威类型返回，
+    同时避免 entity_type 泄漏进实体属性（否则 JSON-LD 导出会当作未知槽）。
+    """
+    t = props.pop("entity_type", None)
+    if t:
+        return t
+    concrete = [l for l in labels if l != "Entity"]
+    return concrete[0] if concrete else (labels[0] if labels else "Entity")
+
+
 class Neo4jStore(GraphStore):
     def __init__(self, uri: str = "bolt://localhost:7687",
                  user: str = "neo4j", password: str = "neo4j",
@@ -67,7 +80,7 @@ class Neo4jStore(GraphStore):
         n, labels = rows[0]["n"], rows[0]["l"]
         props = dict(n)
         props.pop("id", None)
-        node_type = labels[0] if labels else "Entity"
+        node_type = _resolve_type(props, labels)
         return Node(id, node_type, props)
 
     def has_node(self, id: str) -> bool:
@@ -75,11 +88,11 @@ class Neo4jStore(GraphStore):
 
     def nodes(self) -> List[Node]:
         out = []
-        for rec in self._read("MATCH (n) RETURN n, labels(n) AS l"):
+        for rec in self._read("MATCH (n:Entity) RETURN n, labels(n) AS l"):
             n, labels = rec["n"], rec["l"]
             props = dict(n)
             node_id = props.pop("id", None)
-            out.append(Node(node_id, labels[0] if labels else "Entity", props))
+            out.append(Node(node_id, _resolve_type(props, labels), props))
         return out
 
     def edges(self, src: Optional[str] = None, dst: Optional[str] = None,
@@ -91,12 +104,14 @@ class Neo4jStore(GraphStore):
         if dst is not None:
             query += " AND b.id = $dst"; params["dst"] = dst
         if type is not None:
-            query += f" AND type(r) = $type"; params["type"] = type
+            query += " AND type(r) = $type"; params["type"] = type.upper()
         query += " RETURN a.id AS s, b.id AS d, type(r) AS t, r"
         out = []
         for rec in self._read(query, **params):
             props = dict(rec["r"])
-            out.append(Edge(rec["s"], rec["d"], rec["t"], props))
+            # Neo4j 关系类型存的是大写（add_edge 里 UPPER），读回时归一为小写槽名，
+            # 与 MemoryStore / traversal 的「小写槽名」约定一致（否则 e.type in {slot} 匹配不上）
+            out.append(Edge(rec["s"], rec["d"], rec["t"].lower(), props))
         return out
 
     def neighbors(self, id: str, type: Optional[str] = None,
@@ -105,15 +120,24 @@ class Neo4jStore(GraphStore):
         query = f"MATCH (n {{id: $id}}){rel}(m) WHERE true"
         params: Dict[str, Any] = {"id": id}
         if type is not None:
-            query += " AND type(r) = $type"; params["type"] = type
+            query += " AND type(r) = $type"; params["type"] = type.upper()
         query += " RETURN m, labels(m) AS l"
         out = []
         for rec in self._read(query, **params):
             m, labels = rec["m"], rec["l"]
             props = dict(m)
             node_id = props.pop("id", None)
-            out.append(Node(node_id, labels[0] if labels else "Entity", props))
+            out.append(Node(node_id, _resolve_type(props, labels), props))
         return out
 
     def clear(self) -> None:
-        self._write("MATCH (n) DETACH DELETE n")
+        # 只清本体实体（:Entity），保留 SchemaMigration 等 DDL 登记节点
+        self._write("MATCH (n:Entity) DETACH DELETE n")
+
+    def ping(self) -> bool:
+        """连接探活（服务就绪等待用）。"""
+        try:
+            self._read("RETURN 1")
+            return True
+        except Exception:  # noqa: BLE001
+            return False

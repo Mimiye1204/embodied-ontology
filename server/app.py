@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
-"""本体引擎 REST API（本地草稿 · 未入仓库）。
+"""本体引擎 REST API。
 
 对齐 robot-dispatch-server 风格：/internal/* 走 X-Internal-Token 鉴权
 （常量时间比对，未配置/不匹配返回 503，照抄平台的 telemetry.go 模式）。
 端点对应 docs/06 §6。
 
+存储由环境变量驱动（eo/storage.py + eo/bootstrap.py）：
+  本地：EO_GRAPH_DRIVER=memory + EO_TS_DRIVER=sqlite（内存/SQLite）
+  Docker：EO_GRAPH_DRIVER=neo4j + EO_TS_DRIVER=timescale（Neo4j + TimescaleDB）
+
 运行：
   .venv/Scripts/python.exe -m uvicorn server.app:app --host 0.0.0.0 --port 8091
-  （令牌：环境变量 ONTOLOGY_INTERNAL_TOKEN，默认 test-ontology-token）
+  令牌：环境变量 ONTOLOGY_INTERNAL_TOKEN（默认 test-ontology-token）
 """
-import json
 import os
 import secrets
-import sqlite3
 import sys
-import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,8 +25,9 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from eo.actions import build_registry
+from eo.bootstrap import ensure_services, load_world
 from eo.crud import CRUDError, OntologyCRUD, ValidationError
-from eo.timeseries.base import TelemetryStore, now_iso
+from eo.storage import make_graph_store, make_telemetry_store
 from eo.timeseries.binding import BindingRegistry
 from eo.views import build_capability_view
 
@@ -34,56 +36,17 @@ INTERNAL_TOKEN = os.environ.get("ONTOLOGY_INTERNAL_TOKEN", "test-ontology-token"
 app = FastAPI(title="具身本体论引擎 API", version="1.0.0")
 
 
-class ThreadSafeTelemetry(TelemetryStore):
-    """Web 多线程下的遥测存储：sqlite check_same_thread=False + 锁（草稿，仅 server 内）。"""
+# ---- 装载本体世界（存储由环境变量驱动；图空→播种，非空→持久化回读）----
+ensure_services()   # neo4j/timescale 驱动时：等待就绪 + 执行幂等 DDL
 
-    def __init__(self, path: str = ":memory:"):
-        self._lock = threading.Lock()
-        self._conn = sqlite3.connect(path, check_same_thread=False)
-        self._conn.execute("CREATE TABLE IF NOT EXISTS telemetry ("
-                           "time TEXT, entity_ref TEXT, metric TEXT, value REAL)")
-        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_tel ON telemetry(entity_ref, time)")
+store = make_graph_store()
+telemetry = make_telemetry_store()
 
-    def insert(self, entity_ref, metric, value, time=None):
-        with self._lock:
-            self._conn.execute("INSERT INTO telemetry VALUES (?,?,?,?)",
-                               (time or now_iso(), entity_ref, metric, float(value)))
-            self._conn.commit()
+crud = OntologyCRUD(store=store)
+_seed = os.environ.get("ONTOLOGY_SEED", str(ROOT / "examples" / "fleet.json"))
+load_world(crud, store, _seed)
 
-    def query(self, entity_ref=None, metric=None, start=None, end=None):
-        with self._lock:
-            sql = "SELECT entity_ref, metric, value, time FROM telemetry WHERE 1=1"
-            args = []
-            if entity_ref:
-                sql += " AND entity_ref=?"; args.append(entity_ref)
-            if metric:
-                sql += " AND metric=?"; args.append(metric)
-            rows = self._conn.execute(sql + " ORDER BY time", args).fetchall()
-            from eo.timeseries.base import TelemetryRow
-            return [TelemetryRow(r[0], r[1], r[2], r[3]) for r in rows]
-
-    def last(self, entity_ref, metric):
-        with self._lock:
-            rows = self._conn.execute(
-                "SELECT entity_ref, metric, value, time FROM telemetry "
-                "WHERE entity_ref=? AND metric=? ORDER BY time DESC LIMIT 1",
-                (entity_ref, metric)).fetchall()
-            if not rows:
-                return None
-            from eo.timeseries.base import TelemetryRow
-            r = rows[0]
-            return TelemetryRow(r[0], r[1], r[2], r[3])
-
-    def close(self):
-        self._conn.close()
-
-
-# ---- 装载本体世界（草稿：从 fleet.json 内存装载；生产应接持久化存储）----
-crud = OntologyCRUD()
-with open(ROOT / "examples" / "fleet.json", encoding="utf-8") as f:
-    crud.load(json.load(f))
 registry = build_registry(crud)
-telemetry = ThreadSafeTelemetry(":memory:")
 bindings = BindingRegistry(crud.store, telemetry)
 _METRIC_CODES = {n.get("metric_code") for n in crud.store.nodes()
                  if n.type == "TelemetryMetric"}

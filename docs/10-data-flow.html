@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>具身本体论引擎 · 四平台数据流向图</title>
+<style>
+  :root {
+    --blue:#1a73e8;  --blue-bg:#e8f0fe;
+    --purple:#7b1fa2; --purple-bg:#f3e8fd;
+    --teal:#00796b;  --teal-bg:#e0f2f1;
+    --red:#c5221f;   --red-bg:#fce8e6;
+    --amber:#b06000; --amber-bg:#fef7e0;
+    --ink:#202124; --muted:#5f6368; --line:#dadce0;
+  }
+  * { box-sizing:border-box; }
+  body { font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif; color:var(--ink); margin:0; background:#fafafa; }
+  .wrap { max-width:1560px; margin:0 auto; padding:28px 24px 60px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:22px; }
+  .diagram { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; overflow-x:auto; }
+  .legend { display:flex; flex-wrap:wrap; gap:20px; margin:16px 2px 6px; font-size:13px; color:var(--muted); }
+  .legend .dot { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .legend b { color:var(--ink); font-weight:600; }
+  h2 { font-size:18px; margin:34px 0 12px; border-left:4px solid var(--blue); padding-left:10px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th,td { border-bottom:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top; }
+  th { background:#f1f3f4; font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  td code { font-family:Consolas,"Courier New",monospace; font-size:12px; background:#f1f3f4; padding:1px 5px; border-radius:4px; }
+  .p { display:inline-block; font-size:12px; font-weight:700; padding:2px 9px; border-radius:12px; color:#fff; white-space:nowrap; }
+  .p.hard { background:var(--purple); } .p.sim { background:var(--teal); }
+  .p.obd { background:var(--red); } .p.disp { background:var(--amber); } .p.core { background:var(--blue); }
+  .note { font-size:12.5px; color:var(--muted); margin-top:14px; line-height:1.7; }
+  .note b { color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>具身本体论引擎 · 四平台数据流向图</h1>
+  <div class="sub">本体底座为枢纽 · 硬件平台（上游来源）· 仿真 / OBD / 调度中台（下游消费 + 写回）· Schema v1.1.0</div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 1560 950" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四平台数据流向图">
+      <defs>
+        <marker id="a-hard" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7b1fa2"/></marker>
+        <marker id="a-sim"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#00796b"/></marker>
+        <marker id="a-obd"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c5221f"/></marker>
+        <marker id="a-disp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b06000"/></marker>
+      </defs>
+
+      <!-- ===================== 中心：本体底座 ===================== -->
+      <rect x="620" y="370" width="360" height="250" rx="14" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2.5"/>
+      <text x="800" y="398" text-anchor="middle" font-size="16" font-weight="700" fill="#1a73e8">Embodied Ontology Engine</text>
+      <text x="800" y="418" text-anchor="middle" font-size="12" fill="#5f6368">单一事实来源 · Schema v1.1.0 · Gate A/B/C</text>
+      <g font-size="12.5">
+        <text x="638" y="452" fill="#202124">· Schema 定义 (LinkML)</text>
+        <text x="638" y="476" fill="#202124">· SHACL 校验 (Gate A)</text>
+        <text x="638" y="500" fill="#202124">· 图存储 (Memory/Neo4j)</text>
+        <text x="838" y="452" fill="#202124">· 规则引擎 L2</text>
+        <text x="838" y="476" fill="#202124">· 时序库 (TimescaleDB)</text>
+        <text x="838" y="500" fill="#202124">· JSON-LD 交换层</text>
+      </g>
+      <text x="800" y="586" text-anchor="middle" font-size="12" fill="#5f6368">13 ObjectType · 77 槽 · 6 契约 (C1–C6)</text>
+
+      <!-- ===================== 上：硬件平台 ===================== -->
+      <rect x="620" y="40" width="360" height="220" rx="14" fill="#f3e8fd" stroke="#7b1fa2" stroke-width="2.5"/>
+      <text x="800" y="72" text-anchor="middle" font-size="15" font-weight="700" fill="#7b1fa2">硬件平台</text>
+      <text x="800" y="92" text-anchor="middle" font-size="12" fill="#5f6368">功能需求 → 自动生成硬件方案</text>
+      <g font-size="12.5">
+        <text x="638" y="122" fill="#202124">输入：功能需求 = 能力清单</text>
+        <text x="638" y="142" fill="#202124">  （Capability code/label）</text>
+        <text x="638" y="170" fill="#202124">输出：硬件方案蓝图 (ti5.yaml 式)</text>
+        <text x="638" y="190" fill="#202124">  · Robot + BodyPart 部件树</text>
+        <text x="638" y="210" fill="#202124">  · dof / 扭矩 / 抓握力</text>
+        <text x="638" y="230" fill="#202124">  · Constraint 约束 + Action</text>
+      </g>
+
+      <!-- ===================== 右：仿真平台 ===================== -->
+      <rect x="1120" y="370" width="420" height="250" rx="14" fill="#e0f2f1" stroke="#00796b" stroke-width="2.5"/>
+      <text x="1330" y="398" text-anchor="middle" font-size="15" font-weight="700" fill="#00796b">仿真平台 (sim/eosim)</text>
+      <text x="1330" y="418" text-anchor="middle" font-size="12" fill="#5f6368">无真机跑通全闭环</text>
+      <g font-size="12.5">
+        <text x="1138" y="452" fill="#202124">消费：C2 JSON-LD 全图 + C1 能力视图</text>
+        <text x="1138" y="476" fill="#202124">写回：遥测时序 / 故障事件 / 属性写回</text>
+        <text x="1138" y="500" fill="#202124">产物：timeline.jsonl</text>
+        <text x="1138" y="520" fill="#202124">      fleet-final.jsonld</text>
+        <text x="1138" y="540" fill="#202124">      telemetry.db</text>
+        <text x="1138" y="572" fill="#5f6368">场景：故障 / 拦截 / 滑移 / OBD回放</text>
+      </g>
+
+      <!-- ===================== 下：调度中台 ===================== -->
+      <rect x="620" y="710" width="360" height="200" rx="14" fill="#fef7e0" stroke="#b06000" stroke-width="2.5"/>
+      <text x="800" y="742" text-anchor="middle" font-size="15" font-weight="700" fill="#b06000">调度中台 robot-dispatch</text>
+      <text x="800" y="762" text-anchor="middle" font-size="12" fill="#5f6368">Go/Gin · /api/v1/*</text>
+      <g font-size="12.5">
+        <text x="638" y="792" fill="#202124">消费：C1 能力视图（任务分配）</text>
+        <text x="638" y="812" fill="#202124">      C5 REST（下发/写实体）</text>
+        <text x="638" y="832" fill="#202124">      C6 遥测桥接（ti5 透传）</text>
+        <text x="638" y="862" fill="#202124">下发：task.dispatch（Gate B）</text>
+        <text x="638" y="882" fill="#202124">  可达性 + 拦截 → 状态迁移</text>
+      </g>
+
+      <!-- ===================== 左：OBD 平台 ===================== -->
+      <rect x="40" y="370" width="420" height="250" rx="14" fill="#fce8e6" stroke="#c5221f" stroke-width="2.5"/>
+      <text x="250" y="398" text-anchor="middle" font-size="15" font-weight="700" fill="#c5221f">OBD 诊断平台</text>
+      <text x="250" y="418" text-anchor="middle" font-size="12" fill="#5f6368">车载/设备诊断 (DTC)</text>
+      <g font-size="12.5">
+        <text x="58" y="452" fill="#202124">上报：DTC (如 C1001) → 故障注入</text>
+        <text x="58" y="476" fill="#202124">  映射 FaultMode.dtc_code</text>
+        <text x="58" y="500" fill="#202124">消费：FaultChainReport</text>
+        <text x="58" y="520" fill="#202124">  故障部件 → 失效能力</text>
+        <text x="58" y="540" fill="#202124">  → 受影响任务 → 根因</text>
+        <text x="58" y="560" fill="#202124">  critical / blocked_tasks</text>
+      </g>
+
+      <!-- ===================== 箭头 + 标签 ===================== -->
+      <!-- 硬件平台 ↔ 本体（纵向） -->
+      <g fill="none" stroke-width="2">
+        <line x1="745" y1="260" x2="745" y2="368" stroke="#7b1fa2" marker-end="url(#a-hard)"/>
+        <line x1="855" y1="370" x2="855" y2="262" stroke="#7b1fa2" marker-end="url(#a-hard)"/>
+      </g>
+      <text x="735" y="322" text-anchor="end" font-size="12" fill="#7b1fa2">硬件方案(蓝图)→本体</text>
+      <text x="865" y="322" text-anchor="start" font-size="12" fill="#7b1fa2">功能需求(能力清单)</text>
+
+      <!-- 本体 ↔ 仿真（横向，右侧） -->
+      <g fill="none" stroke-width="2">
+        <line x1="982" y1="452" x2="1118" y2="452" stroke="#00796b" marker-end="url(#a-sim)"/>
+        <line x1="1120" y1="538" x2="984" y2="538" stroke="#00796b" marker-end="url(#a-sim)"/>
+      </g>
+      <text x="1050" y="440" text-anchor="middle" font-size="11.5" fill="#00796b">C2全图+C1视图</text>
+      <text x="1050" y="558" text-anchor="middle" font-size="11.5" fill="#00796b">遥测/故障/写回</text>
+
+      <!-- 本体 ↔ OBD（横向，左侧） -->
+      <g fill="none" stroke-width="2">
+        <line x1="462" y1="452" x2="618" y2="452" stroke="#c5221f" marker-end="url(#a-obd)"/>
+        <line x1="620" y1="538" x2="464" y2="538" stroke="#c5221f" marker-end="url(#a-obd)"/>
+      </g>
+      <text x="540" y="440" text-anchor="middle" font-size="11.5" fill="#c5221f">DTC上报</text>
+      <text x="540" y="558" text-anchor="middle" font-size="11.5" fill="#c5221f">故障链路报告</text>
+
+      <!-- 本体 ↔ 调度中台（纵向） -->
+      <g fill="none" stroke-width="2">
+        <line x1="745" y1="622" x2="745" y2="708" stroke="#b06000" marker-end="url(#a-disp)"/>
+        <line x1="855" y1="710" x2="855" y2="624" stroke="#b06000" marker-end="url(#a-disp)"/>
+      </g>
+      <text x="735" y="672" text-anchor="end" font-size="12" fill="#b06000">C1+C5+C6</text>
+      <text x="865" y="672" text-anchor="start" font-size="12" fill="#b06000">task.dispatch</text>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:#1a73e8"></span><b>本体底座</b>（枢纽 · 单一事实来源）</span>
+    <span><span class="dot" style="background:#7b1fa2"></span><b>硬件平台</b>（上游来源：功能→硬件方案）</span>
+    <span><span class="dot" style="background:#00796b"></span><b>仿真平台</b>（消费 + 写回）</span>
+    <span><span class="dot" style="background:#c5221f"></span><b>OBD 平台</b>（DTC 上报 + 诊断消费）</span>
+    <span><span class="dot" style="background:#b06000"></span><b>调度中台</b>（消费 + 下发）</span>
+    <span>→ 箭头方向 = 数据流向（双向箭头 = 读写闭环）</span>
+  </div>
+
+  <h2>各平台数据类型明细</h2>
+  <table>
+    <thead>
+      <tr><th>平台</th><th>方向</th><th>数据类型 / 关键字段</th><th>载体 / 形态</th><th>本体侧实现</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td rowspan="2"><span class="p hard">硬件平台</span></td>
+        <td>本体 → 硬件</td>
+        <td>功能需求 = 能力清单 <code>Capability{code,label,payload_kg}</code> + 硬件 Schema 约束（BodyPart 槽 <code>dof/torque_limit_nm/grip_force_n/load_capacity_kg</code>）</td>
+        <td>能力注册表 + LinkML Schema</td>
+        <td><code>eo/schema.py</code>（Schema 自省）</td>
+      </tr>
+      <tr>
+        <td>硬件 → 本体</td>
+        <td>硬件方案蓝图：<code>robot</code> 台账 + <code>parts</code> 部件树（children/capabilities/constraints）+ <code>actions</code> → 生成 Robot/BodyPart/Capability/Constraint 实体（Gate A 校验）</td>
+        <td>声明式 YAML/JSON（如 <code>hardware/ti5.yaml</code>）</td>
+        <td><code>eo/hardware.py</code>（蓝图→实体）</td>
+      </tr>
+
+      <tr>
+        <td rowspan="2"><span class="p sim">仿真平台</span></td>
+        <td>本体 → 仿真</td>
+        <td>C2 JSON-LD 全图（13 ObjectType）+ C1 能力视图（capabilities/constraints/active_faults/metrics）</td>
+        <td>JSON-LD / 纯 JSON</td>
+        <td><code>eo/jsonld/</code> + <code>eo/views.py</code></td>
+      </tr>
+      <tr>
+        <td>仿真 → 本体</td>
+        <td>遥测时序 <code>TelemetryPoint{entity_ref,metric_code,value,time}</code> + 故障事件 <code>FaultEvent</code> + 属性写回（Gate A）；产物 <code>timeline.jsonl</code> / <code>fleet-final.jsonld</code> / <code>telemetry.db</code></td>
+        <td>SQLite / JSON-LD 快照</td>
+        <td><code>sim/eosim/engine.py</code>（统一走 CRUD + Action）</td>
+      </tr>
+
+      <tr>
+        <td rowspan="2"><span class="p obd">OBD 平台</span></td>
+        <td>OBD → 本体</td>
+        <td>DTC 码（如 C1001）→ 映射 <code>FaultMode.dtc_code</code> → 注入 <code>FaultEvent</code>（健康置 fault + 传播）</td>
+        <td>REST / 程序调用</td>
+        <td><code>eo/obd.py::report(dtc)</code> + <code>sim inject_dtc</code></td>
+      </tr>
+      <tr>
+        <td>本体 → OBD</td>
+        <td><code>FaultChainReport{active_dtcs, faulted_parts, lost_capabilities, affected_tasks, root_causes, critical, blocked_tasks, reasons}</code></td>
+        <td>结构化报告</td>
+        <td><code>eo/obd.py::diagnose()</code></td>
+      </tr>
+
+      <tr>
+        <td rowspan="2"><span class="p disp">调度中台</span></td>
+        <td>本体 → 调度</td>
+        <td>C1 能力视图（<code>robots[].capabilities[].healthy</code> 过滤可用机器人）+ C5 REST（4 internal 端点）+ C6 遥测桥接（flat 字段 + <code>ti5</code> 透传）</td>
+        <td>纯 JSON / REST JSON / TelemetryPayload</td>
+        <td><code>eo/views.py</code> + <code>server/app.py</code> + <code>eo/platform.py</code></td>
+      </tr>
+      <tr>
+        <td>调度 → 本体</td>
+        <td>任务下发 <code>task.dispatch</code>（可达性 + 拦截 → 状态迁移，Gate B）→ 返回 <code>ActionResult{ok, verdict, patches, audit_log_id}</code></td>
+        <td>REST + Action</td>
+        <td><code>eo/actions.py</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>关键架构判断：</b>① <b>硬件平台是闭环入口</b> —— 它把「功能需求（能力清单）」转成「硬件方案（蓝图）」，经 <code>hardware.py</code> 落地为本体硬件实体；本体当前只实现了后半段（蓝图→实体），前半段「能力清单→硬件方案」是硬件平台自身要做的生成逻辑，两者以 <code>Capability</code> 词汇 + 硬件 Schema（BodyPart 槽）对接。
+    ② <b>仿真 / OBD / 调度都是读写闭环</b> —— 既消费本体（JSON-LD / 能力视图 / 故障报告），又写回本体（遥测 / 故障 / 任务状态），且所有写回都过 Gate A。
+    ③ <b>建议下一步</b>：给「硬件方案蓝图」补一个正式契约（像 C1 那样进 docs/07 登记 + 生成 JSON Schema），作为硬件平台的输出契约；同时把 <code>FaultChainReport</code> 一并正式化，让 OBD 对接有版本可依。
+  </div>
+</div>
+</body>
+</html>

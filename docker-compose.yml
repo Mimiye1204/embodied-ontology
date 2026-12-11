@@ -1,0 +1,52 @@
+# 具身本体论引擎 · 一键启动（Neo4j 本体图 + TimescaleDB 时序 + 引擎 API）
+# 用法：docker compose up -d --build
+# 说明：不含 PostgreSQL15(业务数据)/MinIO/Redis —— 本体底座最小可用三件套。
+services:
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/neo4j-password   # 演示口令；生产务必改
+    ports:
+      - "7474:7474"   # Neo4j Browser
+      - "7687:7687"   # Bolt
+    volumes:
+      - neo4j-data:/data
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: robot
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d robot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    environment:
+      EO_GRAPH_DRIVER: neo4j
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: neo4j-password
+      NEO4J_DATABASE: neo4j
+      EO_TS_DRIVER: timescale
+      TIMESCALE_DSN: postgresql://postgres:postgres@timescaledb:5432/robot
+      ONTOLOGY_INTERNAL_TOKEN: test-ontology-token
+    ports:
+      - "8091:8091"
+    depends_on:
+      - neo4j
+      - timescaledb
+    # 引擎内部自带服务就绪等待（eo/bootstrap.py，120s 重试），
+    # 故这里不依赖 healthcheck，避免镜像缺 wget/cypher-shell 时卡住启动。
+
+volumes:
+  neo4j-data:
+  timescale-data:

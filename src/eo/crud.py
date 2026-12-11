@@ -60,6 +60,19 @@ class OntologyCRUD:
         self.version += 1
         self._rebuild()
 
+    def hydrate(self, entities: List[Dict[str, Any]]) -> None:
+        """从已有存储回读实体到内存权威状态（不重建存储）。
+
+        用于持久化存储（Neo4j）启动时恢复：存储里已有实体，无需 clear + 重写。
+        仍做 Gate A 校验，防御存储中可能存在的脏数据。
+        """
+        merged = {e["id"]: dict(e) for e in entities}
+        report = validate_entities_structured(list(merged.values()))
+        if not report.conforms:
+            raise ValidationError(report)
+        self.entities = merged
+        self.version = 1
+
     def _rebuild(self) -> None:
         self.store.clear()
         load_entities(self.store, list(self.entities.values()))
