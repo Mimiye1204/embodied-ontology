@@ -1,0 +1,80 @@
+# ============================================================================
+# ROS2 → 本体引擎 遥测桥接映射配置（T170C 真实关节）
+#
+# joint_id = app_id（robot_joint_config.yaml 里的 app_id，也是 topic 里的 joint_id）
+# 来源：D:\Ti\Ti5ROBOT_PACKAGE\Ti5_ROS\TI5_ROS2_v1.0.1\ros2\src\ti5_control\
+#       install\ti5_control\share\ti5_control\config\T170C\robot_joint_config.yaml
+# ============================================================================
+
+# 本体引擎地址（x86 服务器，改成实际 IP）
+ontology_url: "http://192.168.1.100:8091"
+
+# 内部令牌（与本体引擎 ONTOLOGY_INTERNAL_TOKEN 一致，生产务必改）
+token: "test-ontology-token"
+
+# 批量上报间隔（秒）
+flush_interval: 1.0
+
+# ROS2 命名空间（多机器人时填 /robot1、/robot2；单机留空）
+namespace: ""
+
+# ---- 关节 app_id → 关节名（真实 T170C 22 关节） ----
+joint_id_to_name:
+  # 腰部
+  1: WAIST_Y
+  # 折叠腿
+  2: Fold_P3
+  3: Fold_P2
+  4: Fold_P1
+  5: Fold_R
+  # 右臂（M16-M22）
+  16: R_SHOULDER_P
+  17: R_SHOULDER_R
+  18: R_SHOULDER_Y
+  19: R_ELBOW_Y
+  20: R_WRIST_P
+  21: R_WRIST_Y
+  22: R_WRIST_R
+  # 左臂（M23-M29）
+  23: L_SHOULDER_P
+  24: L_SHOULDER_R
+  25: L_SHOULDER_Y
+  26: L_ELBOW_Y
+  27: L_WRIST_P
+  28: L_WRIST_Y
+  29: L_WRIST_R
+  # 颈部（M30-M32）
+  30: NECK_Y
+  31: NECK_P
+  32: NECK_R
+
+# ---- 关节 app_id → 本体实体 id（entity_ref，时序库逻辑外键） ----
+# 已对齐 hardware/ti5.yaml 细化后的关节级部件树（eo/hardware.py 按树路径生成）。
+joint_id_to_entity:
+  1: eo:part/ti5/waist/waist-y           # WAIST_Y
+  2: eo:part/ti5/fold-leg/fold-p3        # Fold_P3
+  3: eo:part/ti5/fold-leg/fold-p2        # Fold_P2
+  4: eo:part/ti5/fold-leg/fold-p1        # Fold_P1
+  5: eo:part/ti5/fold-leg/fold-r         # Fold_R
+  16: eo:part/ti5/waist/right-arm/r-shoulder-p
+  17: eo:part/ti5/waist/right-arm/r-shoulder-r
+  18: eo:part/ti5/waist/right-arm/r-shoulder-y
+  19: eo:part/ti5/waist/right-arm/r-elbow-y
+  20: eo:part/ti5/waist/right-arm/r-wrist-p
+  21: eo:part/ti5/waist/right-arm/r-wrist-y
+  22: eo:part/ti5/waist/right-arm/r-wrist-r
+  23: eo:part/ti5/waist/left-arm/l-shoulder-p
+  24: eo:part/ti5/waist/left-arm/l-shoulder-r
+  25: eo:part/ti5/waist/left-arm/l-shoulder-y
+  26: eo:part/ti5/waist/left-arm/l-elbow-y
+  27: eo:part/ti5/waist/left-arm/l-wrist-p
+  28: eo:part/ti5/waist/left-arm/l-wrist-y
+  29: eo:part/ti5/waist/left-arm/l-wrist-r
+  30: eo:part/ti5/waist/neck/neck-y
+  31: eo:part/ti5/waist/neck/neck-p
+  32: eo:part/ti5/waist/neck/neck-r
+
+# ---- 手部 entity_ref 映射（hand_state 的 hand_name → 本体实体） ----
+hand_entity:
+  left: eo:part/ti5/left-hand
+  right: eo:part/ti5/right-hand

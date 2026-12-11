@@ -1,16 +1,24 @@
 # ============================================================================
-# T170C 真实硬件蓝图（数据来源：D:\Ti 源码 URDF/CSV）
+# T170C 真实硬件蓝图（数据来源：D:\Ti 源码 URDF/CSV + robot_joint_config.yaml）
 #
 # 关节清单与电机额定扭矩（Limit Effort，Nm）提取自：
 #   Ti5_ROS/TI5_ROS2_v1.0.1/ros2/src/ti5_description/T170C-V1.1-URDF-1.0/
 #     config/joint_names_T170C-V1.1-URDF-1.0.yaml + urdf/T170C-V1.1-URDF-1.0.csv
+# 关节 app_id（= ROS2 topic 里的 joint_id）提取自：
+#   ti5_control/install/ti5_control/share/ti5_control/config/T170C/robot_joint_config.yaml
 #
 # 整机 22 个旋转关节（22 DOF）：
-#   折叠腿 4：Fold_R(497) Fold_P1(267) Fold_P2(267) Fold_P3(69)
-#   腰     1：WAIST_Y(69)
-#   左臂   7：L_SHOULDER_P/R/Y(42/42/23) L_ELBOW_Y(23) L_WRIST_P/Y/R(8.3/3.3/3.3)
-#   右臂   7：R_SHOULDER_P/R/Y(42/42/23) R_ELBOW_Y(23) R_WRIST_P/Y/R(8.3/3.3/3.3)
-#   颈     3：NECK_Y(8.3) NECK_P(3.3) NECK_R(3.3)
+#   折叠腿 4：Fold_R(497) Fold_P1(267) Fold_P2(267) Fold_P3(69)   app_id 5,4,3,2
+#   腰     1：WAIST_Y(69)                                          app_id 1
+#   左臂   7：L_SHOULDER_P/R/Y(42/42/23) L_ELBOW_Y(23) L_WRIST_P/Y/R(8.3/3.3/3.3)  app_id 23-29
+#   右臂   7：R_SHOULDER_P/R/Y(42/42/23) R_ELBOW_Y(23) R_WRIST_P/Y/R(8.3/3.3/3.3)  app_id 16-22
+#   颈     3：NECK_Y(8.3) NECK_P(3.3) NECK_R(3.3)                  app_id 30-32
+#
+# 结构：功能分组（提供能力/承载约束）→ children = 物理关节（DOF=1 + 额定扭矩）
+#   · 功能分组 torque_limit_nm = 该组关节电机额定扭矩上限（汇总语义）
+#   · 关节 torque_limit_nm = 各电机额定扭矩（真实值，取自 URDF Limit Effort）
+#   · 关节的 app_id 不进本体 Schema（本体是语义层），由 bridge/bridge_config.yaml
+#     的 joint_id_to_entity 做「ROS2 joint_id → 本体实体」协议映射
 #
 # 生成器：eo/hardware.py（generate_entities / generate_registry / build_from_blueprint）
 # 用法：.venv/Scripts/python.exe cli.py hardware-build --blueprint hardware/ti5.yaml
@@ -34,8 +42,7 @@ capabilities:
   - {code: sitting, label: 坐下}
 
 # 部件树：children 嵌套 = part_of；capabilities = provides_capability；constraints = constrains
-# torque_limit_nm = 该功能部件关节电机的额定扭矩上限（真实值，取自 URDF Limit Effort）
-# dof = 该功能部件的关节自由度（真实值，取自 joint_names）
+# 每个功能分组下挂「物理关节」子节点（dof=1 + torque_limit_nm=电机额定扭矩）
 parts:
   - id: base
     label: 轮式底盘
@@ -45,18 +52,25 @@ parts:
   - id: fold-leg
     label: 折叠腿（Fold_R/P1/P2/P3）
     dof: 4
-    torque_limit_nm: 497.0          # 关节扭矩 497/267/267/69
+    torque_limit_nm: 497.0          # 关节扭矩上限 497/267/267/69
     capabilities: [sitting]
     constraints:
       - {code: no-hip, type: pose,
          expression: "sitting 需臀部支撑；折叠腿无臀部位形",
          rewrite: "改写任务意义：不做「坐下」，改为「靠近并语音指引」"}
+    children:
+      - {id: fold-r,  label: "Fold_R 关节", torque_limit_nm: 497.0}   # app_id 5
+      - {id: fold-p1, label: "Fold_P1 关节", torque_limit_nm: 267.0}   # app_id 4
+      - {id: fold-p2, label: "Fold_P2 关节", torque_limit_nm: 267.0}   # app_id 3
+      - {id: fold-p3, label: "Fold_P3 关节", torque_limit_nm: 69.0}    # app_id 2
 
   - id: waist
     label: 腰部（WAIST_Y）
     dof: 1
     torque_limit_nm: 69.0
     children:
+      - {id: waist-y, label: "WAIST_Y 关节", torque_limit_nm: 69.0}   # app_id 1
+
       - id: left-arm
         label: 左臂（肩P/R/Y + 肘Y + 腕P/Y/R）
         dof: 7
@@ -66,6 +80,13 @@ parts:
           - {code: arm-load-limit, type: load, threshold: 3.0, unit: kg,
              expression: "m ≤ 3.0 kg", rewrite: "改用底盘推行，或分解为多次搬运"}
         children:
+          - {id: l-shoulder-p, label: "L_SHOULDER_P 关节", torque_limit_nm: 42.0}   # app_id 23
+          - {id: l-shoulder-r, label: "L_SHOULDER_R 关节", torque_limit_nm: 42.0}   # app_id 24
+          - {id: l-shoulder-y, label: "L_SHOULDER_Y 关节", torque_limit_nm: 23.0}   # app_id 25
+          - {id: l-elbow-y,    label: "L_ELBOW_Y 关节", torque_limit_nm: 23.0}   # app_id 26
+          - {id: l-wrist-p,    label: "L_WRIST_P 关节", torque_limit_nm: 8.3}    # app_id 27
+          - {id: l-wrist-y,    label: "L_WRIST_Y 关节", torque_limit_nm: 3.3}    # app_id 28
+          - {id: l-wrist-r,    label: "L_WRIST_R 关节", torque_limit_nm: 3.3}    # app_id 29
           - id: left-hand
             label: 左手（Aoyihand 灵巧手）
             grip_force_n: 40.0        # 待标定（末端执行器，非 URDF 关节）
@@ -87,6 +108,13 @@ parts:
         torque_limit_nm: 42.0
         capabilities: [pour, push]
         children:
+          - {id: r-shoulder-p, label: "R_SHOULDER_P 关节", torque_limit_nm: 42.0}   # app_id 16
+          - {id: r-shoulder-r, label: "R_SHOULDER_R 关节", torque_limit_nm: 42.0}   # app_id 17
+          - {id: r-shoulder-y, label: "R_SHOULDER_Y 关节", torque_limit_nm: 23.0}   # app_id 18
+          - {id: r-elbow-y,    label: "R_ELBOW_Y 关节", torque_limit_nm: 23.0}   # app_id 19
+          - {id: r-wrist-p,    label: "R_WRIST_P 关节", torque_limit_nm: 8.3}    # app_id 20
+          - {id: r-wrist-y,    label: "R_WRIST_Y 关节", torque_limit_nm: 3.3}    # app_id 21
+          - {id: r-wrist-r,    label: "R_WRIST_R 关节", torque_limit_nm: 3.3}    # app_id 22
           - id: right-hand
             label: 右手（Aoyihand 灵巧手）
             grip_force_n: 40.0
@@ -100,6 +128,9 @@ parts:
         dof: 3
         torque_limit_nm: 8.3          # 关节扭矩 8.3/3.3/3.3
         children:
+          - {id: neck-y, label: "NECK_Y 关节", torque_limit_nm: 8.3}   # app_id 30
+          - {id: neck-p, label: "NECK_P 关节", torque_limit_nm: 3.3}   # app_id 31
+          - {id: neck-r, label: "NECK_R 关节", torque_limit_nm: 3.3}   # app_id 32
           - id: head
             label: 头部（D435i 深度相机 + 声卡）
             dof: 0
