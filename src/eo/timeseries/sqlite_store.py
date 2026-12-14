@@ -71,5 +71,10 @@ class SqliteTelemetryStore(TelemetryStore):
         r = rows[0]
         return TelemetryRow(entity_ref=r[0], metric=r[1], value=r[2], time=r[3])
 
+    def clear(self) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM telemetry")
+            self._conn.commit()
+
     def close(self) -> None:
         self._conn.close()

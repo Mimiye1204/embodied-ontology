@@ -42,4 +42,8 @@ class TelemetryStore(ABC):
     def last(self, entity_ref: str, metric: str) -> Optional[TelemetryRow]: ...
 
     @abstractmethod
+    def clear(self) -> None:
+        """清空全部遥测数据（演示重置用，避免时序曲线跨演示累积）。"""
+
+    @abstractmethod
     def close(self) -> None: ...

@@ -575,6 +575,14 @@ async function startDemo(){
   document.getElementById("hero").style.display="none";
   document.getElementById("hdr").classList.add("show");
   document.getElementById("main").classList.add("show");
+  // live 模式先重置到干净状态，确保每次演示都从 51 实体开始（不残留上次的故障/遥测）
+  if (MODE === "live") {
+    try { await api("/internal/ontology/reset", {method:"POST"}); }
+    catch (e) { /* 重置失败不阻断，refresh 会兜底 */ }
+  } else {
+    WORLD = "normal";
+  }
+  telemetryBuf = []; cur = -1; playing = false;
   await refresh();
   renderScript(); renderChart(); renderCascade(); await showReason(focusTask);
 }

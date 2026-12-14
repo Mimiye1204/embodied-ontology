@@ -201,9 +201,10 @@ def inject_fault(req: FaultRequest, _: bool = Depends(auth)):
 
 @app.post("/internal/ontology/reset")
 def reset_world(_: bool = Depends(auth)):
-    """重置本体世界（重新装载 seed，清掉演示注入的故障/审计）。"""
+    """重置本体世界：重新装载 seed（清掉演示注入的故障/审计）+ 清空遥测数据。"""
     global _METRIC_CODES
     crud.load(load_entities_file(_seed))
+    telemetry.clear()   # 同时清空 TimescaleDB 遥测，避免时序曲线跨演示累积
     _METRIC_CODES = {n.get("metric_code") for n in crud.store.nodes()
                      if n.type == "TelemetryMetric"}
     return {"ok": True, "count": len(crud.entities)}

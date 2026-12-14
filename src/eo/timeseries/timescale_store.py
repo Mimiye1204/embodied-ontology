@@ -69,5 +69,9 @@ class TimescaleTelemetryStore(TelemetryStore):
         except Exception:  # noqa: BLE001
             return False
 
+    def clear(self) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM telemetry")
+
     def close(self) -> None:
         self._conn.close()
