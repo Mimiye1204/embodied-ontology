@@ -11,12 +11,17 @@
 """
 from __future__ import annotations
 
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .actions import Action, ActionContext, ActionRegistry, HANDLER_BY_NAME
 from .crud import OntologyCRUD
 
 DEFAULT_CREATED_AT = "2026-11-27T08:00:00+08:00"
+
+# 物理参数文件（T170C 真实 URDF 数据，tools/gen_ti5_physics.py 生成）
+DEFAULT_PHYSICS_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "hardware", "ti5_physics.yaml")
 
 
 def load_blueprint(path: str) -> Dict[str, Any]:
@@ -29,11 +34,26 @@ def load_blueprint(path: str) -> Dict[str, Any]:
         return yaml.safe_load(f)
 
 
-def generate_entities(bp: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """蓝图 → 本体实体清单（Link 槽内联为紧凑 IRI 引用）。"""
+def load_physics(path: str) -> Dict[str, Dict[str, Any]]:
+    """加载物理参数文件（ti5_physics.yaml），返回 {joint_id: {物理参数}}。"""
+    import yaml
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    return data.get("joints", {}) if data else {}
+
+
+def generate_entities(bp: Dict[str, Any],
+                      physics: Optional[Dict[str, Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+    """蓝图 → 本体实体清单（Link 槽内联为紧凑 IRI 引用）。
+
+    physics：{joint_id: {物理参数}}，可选；命中时把真实 URDF 物理参数合并进关节实体。
+    """
     robot = bp["robot"]
     robot_id = robot["id"]
     created_at = robot.get("created_at", DEFAULT_CREATED_AT)
+    physics = physics or {}
 
     declared_caps = {c["code"] for c in bp.get("capabilities", [])}
     cap_ids = {c: f"eo:cap/{c}" for c in declared_caps}
@@ -55,9 +75,18 @@ def generate_entities(bp: Dict[str, Any]) -> List[Dict[str, Any]]:
             "label": part.get("label", part["id"]),
             "health": "ok", "created_at": created_at,
         }
-        for slot in ("dof", "load_capacity_kg", "torque_limit_nm", "grip_force_n"):
+        # 标量槽：基础 + 真实物理参数（URDF T170C-V1.1）
+        for slot in ("dof", "load_capacity_kg", "torque_limit_nm", "grip_force_n",
+                     "max_speed_ms", "weight_kg",
+                     "com_x", "com_y", "com_z",
+                     "inertia_ixx", "inertia_ixy", "inertia_ixz",
+                     "inertia_iyy", "inertia_iyz", "inertia_izz",
+                     "joint_limit_lower", "joint_limit_upper", "velocity_limit"):
             if slot in part:
                 ent[slot] = part[slot]
+        # 合并物理参数文件里的真实 URDF 数据（权威，覆盖蓝图同名字段）
+        for k, v in physics.get(part["id"], {}).items():
+            ent[k] = v
         if parent_id:                       # Link: part_of
             ent["part_of"] = parent_id
         caps = part.get("capabilities", [])
@@ -123,9 +152,16 @@ def generate_registry(bp: Dict[str, Any], crud: OntologyCRUD,
 
 
 def build_from_blueprint(bp: Dict[str, Any],
-                         now=None, sink=None) -> Tuple[OntologyCRUD, ActionRegistry]:
-    """完整流水线：蓝图 → 实体（Gate A 校验）→ 建图 → 绑定动作注册表。"""
-    entities = generate_entities(bp)
+                         now=None, sink=None,
+                         physics_path: Optional[str] = None) -> Tuple[OntologyCRUD, ActionRegistry]:
+    """完整流水线：蓝图 → 实体（Gate A 校验）→ 建图 → 绑定动作注册表。
+
+    physics_path 缺省时自动加载 hardware/ti5_physics.yaml（存在才合并）。
+    """
+    if physics_path is None:
+        physics_path = DEFAULT_PHYSICS_PATH
+    physics = load_physics(physics_path)
+    entities = generate_entities(bp, physics=physics)
     crud = OntologyCRUD()
     crud.load(entities)   # Gate A：非法蓝图在此抛 ValidationError
     registry = generate_registry(bp, crud, now=now, sink=sink)

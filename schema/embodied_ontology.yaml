@@ -242,6 +242,19 @@ classes:
       - grip_force_n
       - max_speed_ms
       - provides_capability
+      - weight_kg
+      - com_x
+      - com_y
+      - com_z
+      - inertia_ixx
+      - inertia_ixy
+      - inertia_ixz
+      - inertia_iyy
+      - inertia_iyz
+      - inertia_izz
+      - joint_limit_lower
+      - joint_limit_upper
+      - velocity_limit
       - current_force
       - current_angle
 
@@ -458,6 +471,44 @@ slots:
     range: Capability
     multivalued: true
     description: 提供的能力（Link）
+
+  # ---- BodyPart 物理参数（真实 URDF 数据，T170C-V1.1-URDF-1.0）----
+  com_x:
+    range: float
+    description: 重心 X（m，URDF Center of Mass X）
+  com_y:
+    range: float
+    description: 重心 Y（m，URDF Center of Mass Y）
+  com_z:
+    range: float
+    description: 重心 Z（m，URDF Center of Mass Z）
+  inertia_ixx:
+    range: float
+    description: 惯性张量 Ixx（kg·m²，URDF Moment Ixx）
+  inertia_ixy:
+    range: float
+    description: 惯性张量 Ixy（kg·m²，URDF Moment Ixy）
+  inertia_ixz:
+    range: float
+    description: 惯性张量 Ixz（kg·m²，URDF Moment Ixz）
+  inertia_iyy:
+    range: float
+    description: 惯性张量 Iyy（kg·m²，URDF Moment Iyy）
+  inertia_iyz:
+    range: float
+    description: 惯性张量 Iyz（kg·m²，URDF Moment Iyz）
+  inertia_izz:
+    range: float
+    description: 惯性张量 Izz（kg·m²，URDF Moment Izz）
+  joint_limit_lower:
+    range: float
+    description: 关节限位下限（rad，URDF Limit Lower）
+  joint_limit_upper:
+    range: float
+    description: 关节限位上限（rad，URDF Limit Upper）
+  velocity_limit:
+    range: float
+    description: 关节限速（rad/s，URDF Limit Velocity）
 
   # ---- Capability ----
   payload_kg:
