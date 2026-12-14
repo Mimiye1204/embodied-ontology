@@ -424,16 +424,42 @@ function renderChart(){
   const el=document.getElementById("chartWrap");
   const vals = telemetryBuf;
   if(!vals.length){ el.innerHTML='<div class="empty">暂无遥测（执行「遥测上报」步骤后显示）</div>'; return; }
-  const W=520,H=140,pad=28, xs=i=>pad+i*(W-pad*2)/(vals.length-1), ys=v=>H-pad-(v/14)*(H-pad*2);
-  const pts=vals.map((v,i)=>`${xs(i)},${ys(v)}`).join(" ");
-  const drop=Math.round((vals[0]-vals[vals.length-1])/vals[0]*100);
-  el.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}">
-    <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#26282e"/>
-    <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="#26282e"/>
+  // 画布与绘图区
+  const W=560, H=200, padL=46, padR=18, padT=14, padB=38;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  // 纵轴量程（动态向上取整到偶数 + 余量），步长自适应
+  const maxRaw = Math.max(...vals);
+  const maxV = Math.ceil(maxRaw / 2) * 2 + 2;
+  const step = maxV > 60 ? 20 : maxV > 30 ? 10 : maxV > 16 ? 4 : 2;
+  const xs = i => padL + i * plotW / (vals.length - 1);
+  const ys = v => padT + plotH * (1 - v / maxV);
+  const pts = vals.map((v,i)=>`${xs(i)},${ys(v)}`).join(" ");
+  const drop = Math.round((vals[0]-vals[vals.length-1])/vals[0]*100);
+
+  // 纵轴刻度线 + 数值标签 + 横向网格
+  let yAxis = "";
+  for(let v=0; v<=maxV; v+=step){
+    yAxis += `<line x1="${padL-5}" y1="${ys(v)}" x2="${padL}" y2="${ys(v)}" stroke="#3a3d45" stroke-width="1"/>`
+           + `<line x1="${padL}" y1="${ys(v)}" x2="${W-padR}" y2="${ys(v)}" stroke="#22242a" stroke-width="1" stroke-dasharray="3 4"/>`
+           + `<text x="${padL-9}" y="${ys(v)+3.5}" fill="#8a8d96" font-size="10" text-anchor="end">${v}</text>`;
+  }
+  // 横轴刻度（时间）+ 标签
+  let xAxis = "";
+  vals.forEach((_, i) => {
+    xAxis += `<line x1="${xs(i)}" y1="${H-padB}" x2="${xs(i)}" y2="${H-padB+4}" stroke="#3a3d45" stroke-width="1"/>`
+           + `<text x="${xs(i)}" y="${H-padB+17}" fill="#8a8d96" font-size="10" text-anchor="middle">${i}s</text>`;
+  });
+
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    ${yAxis}
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#3a3d45"/>
+    <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#3a3d45"/>
     <polyline fill="none" stroke="#2bb3c0" stroke-width="2.5" points="${pts}"/>
-    ${vals.map((v,i)=>`<circle cx="${xs(i)}" cy="${ys(v)}" r="4" fill="#2bb3c0"><title>${v} N</title></circle>`).join("")}
-    ${vals.map((v,i)=>`<text x="${xs(i)}" y="${H-pad+14}" fill="#8a8d96" font-size="9" text-anchor="middle">${v}</text>`).join("")}
-    <text x="${W-20}" y="${ys(vals[vals.length-1])-10}" fill="#f5a524" font-size="11" text-anchor="end">⚠ 骤降 ${drop}%</text>
+    ${vals.map((v,i)=>`<circle cx="${xs(i)}" cy="${ys(v)}" r="4" fill="#2bb3c0"><title>t=${i}s · ${v} N</title></circle>`).join("")}
+    ${xAxis}
+    <text x="${(padL+W-padR)/2}" y="${H-6}" fill="#8a8d96" font-size="10" text-anchor="middle">时间 (s)</text>
+    <text x="13" y="${padT + plotH/2}" fill="#8a8d96" font-size="10" transform="rotate(-90 13 ${padT+plotH/2})" text-anchor="middle">力 (N)</text>
+    <text x="${W-padR}" y="${ys(vals[vals.length-1])-10}" fill="#f5a524" font-size="11" text-anchor="end">⚠ 骤降 ${drop}%</text>
     </svg>`;
 }
 
