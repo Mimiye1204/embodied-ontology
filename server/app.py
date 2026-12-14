@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 from eo.actions import build_registry
 from eo.bootstrap import ensure_services, load_world
 from eo.crud import CRUDError, OntologyCRUD, ValidationError
+from eo.hardware import build_from_blueprint, load_blueprint
 from eo.io import load_entities_file
 from eo.reasoning import dependency_closure, trace_root_cause
 from eo.rules import check_reachability, intercept_action
@@ -249,3 +250,38 @@ def reason_task(task_id: str, _: bool = Depends(auth)):
         "root_cause": [{"entity": c.entity, "entity_type": c.entity_type,
                         "evidence": c.evidence} for c in rc.causes],
     }
+
+
+# ---- ⑦ 硬件本体视图（22 关节 + 真实 URDF 物理参数，独立于 fleet.json）----
+
+_hardware_graph = None   # 懒加载缓存：硬件本体（只读，不随 CRUD 变化）
+
+
+@app.get("/internal/ontology/hardware-view")
+def hardware_view(_: bool = Depends(auth)):
+    """硬件本体：从 hardware/ti5.yaml 蓝图生成 22 关节 + 真实物理参数。
+
+    与 fleet.json 的世界数据（功能抽象 BodyPart）并存，展示更细的物理层级。
+    """
+    global _hardware_graph
+    if _hardware_graph is None:
+        bp = load_blueprint(str(ROOT / "hardware" / "ti5.yaml"))
+        hw_crud, _ = build_from_blueprint(bp)
+        nodes = []
+        for n in hw_crud.store.nodes():
+            node = {"id": n.id, "type": n.type,
+                    "label": n.get("label") or n.id, "health": n.get("health")}
+            for slot in ("dof", "torque_limit_nm", "grip_force_n", "load_capacity_kg",
+                         "max_speed_ms", "weight_kg",
+                         "com_x", "com_y", "com_z",
+                         "inertia_ixx", "inertia_ixy", "inertia_ixz",
+                         "inertia_iyy", "inertia_iyz", "inertia_izz",
+                         "joint_limit_lower", "joint_limit_upper", "velocity_limit"):
+                v = n.get(slot)
+                if v is not None:
+                    node[slot] = v
+            nodes.append(node)
+        edges = [{"src": e.src, "dst": e.dst, "type": e.type}
+                 for e in hw_crud.store.edges()]
+        _hardware_graph = {"nodes": nodes, "edges": edges}
+    return _hardware_graph

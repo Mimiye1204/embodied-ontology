@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>具身本体论引擎 · 硬件本体视图</title>
+<style>
+  :root{
+    --bg:#08090c; --surface:#111318; --surface2:#181a21; --line:#26282e;
+    --text:#ecedef; --muted:#8a8d96;
+    --hi:#57c7ff; --ok:#17c964; --warn:#f5a524; --bad:#f31260;
+    --joint:#9085e9; --group:#57c7ff; --sensor:#2bb3c0; --hand:#d1548f;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text);
+        font:14px/1.55 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+        -webkit-font-smoothing:antialiased; }
+  .mono{ font-family:Consolas,"Courier New",monospace; }
+
+  header{ display:flex; align-items:center; gap:14px; padding:12px 20px;
+          border-bottom:1px solid var(--line); background:var(--surface); position:sticky; top:0; z-index:20; }
+  header h1{ font-size:17px; margin:0; font-weight:700; }
+  header .sub{ color:var(--muted); font-size:12px; }
+  header .spacer{ flex:1; }
+  .pill{ background:var(--surface2); border:1px solid var(--line); border-radius:20px;
+         padding:4px 12px; font-size:12px; color:var(--muted); }
+  .pill b{ color:var(--hi); font-weight:600; }
+
+  main{ display:grid; grid-template-columns:380px minmax(0,1fr); gap:14px; padding:14px 20px; }
+  @media (max-width:1000px){ main{ grid-template-columns:1fr; } }
+
+  .card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .card h3{ margin:0 0 10px; font-size:14px; font-weight:600; display:flex; align-items:center; }
+  .card h3 .n{ color:var(--muted); font-weight:400; font-size:12px; margin-left:auto; }
+
+  /* 部件树 */
+  .tree{ font-size:13px; }
+  .node-row{ display:flex; align-items:center; gap:7px; padding:5px 8px; border-radius:8px; cursor:pointer; }
+  .node-row:hover{ background:var(--surface2); }
+  .node-row.sel{ background:#0e1f2b; outline:1px solid var(--hi); }
+  .node-row .dot{ width:8px; height:8px; border-radius:50%; flex:none; }
+  .node-row .nm{ font-weight:600; }
+  .node-row .id{ color:var(--muted); font-size:10.5px; margin-left:auto; word-break:break-all; }
+  .node-row .hint{ color:var(--muted); font-size:11px; }
+  .children{ margin-left:20px; border-left:1px solid var(--line); padding-left:8px; }
+
+  /* 物理参数面板 */
+  .param-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; }
+  .param{ background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .param .k{ color:var(--muted); font-size:11px; }
+  .param .v{ font-size:15px; font-weight:700; font-family:Consolas,monospace; }
+  .param .u{ color:var(--muted); font-size:10.5px; margin-left:4px; }
+
+  /* 惯性张量矩阵 */
+  .matrix{ display:inline-grid; grid-template-columns:repeat(3, auto); gap:6px 14px;
+           font-family:Consolas,monospace; font-size:13px; background:var(--surface2);
+           border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-top:8px; }
+  .matrix .cell{ text-align:right; }
+  .matrix .lbl{ color:var(--muted); font-size:10px; text-align:center; }
+
+  .section{ margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); }
+  .section h4{ margin:0 0 8px; font-size:12.5px; color:var(--hi); font-weight:600; }
+  .empty{ color:var(--muted); text-align:center; padding:20px; }
+  .stat-row{ display:flex; gap:10px; margin-bottom:10px; }
+  .stat{ flex:1; background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:8px 10px; text-align:center; }
+  .stat .big{ font-size:20px; font-weight:800; color:var(--hi); }
+  .stat .lbl{ color:var(--muted); font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>硬件本体视图</h1>
+  <span class="sub">T170C · 22 关节 · 真实 URDF 物理参数（非编造）</span>
+  <span class="spacer"></span>
+  <span class="pill">部件 <b id="partCount">…</b></span>
+  <span class="pill">关节 <b id="jointCount">…</b></span>
+  <span class="pill" id="statusPill">连接中…</span>
+</header>
+
+<main>
+  <!-- 左：部件树 -->
+  <div class="col">
+    <div class="card">
+      <h3>部件树 <span class="n">点击关节查看完整物理参数</span></h3>
+      <div id="tree" class="tree"></div>
+    </div>
+  </div>
+
+  <!-- 右：物理参数 -->
+  <div class="col">
+    <div class="card">
+      <h3>物理参数 <span class="n" id="paramTitle">点击左侧关节</span></h3>
+      <div id="param"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const BASE = "http://localhost:8091";
+const TOKEN = "test-ontology-token";
+let G = {nodes:[], edges:[]}, selected = null;
+
+async function api(path) {
+  const r = await fetch(BASE + path, {headers:{"X-Internal-Token":TOKEN}});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+
+function nodeById(id){ return G.nodes.find(n=>n.id===id); }
+
+/* 构建部件树：parent -> children（part_of 边 src=子,dst=父） */
+function buildTree(){
+  const children = new Map();
+  G.nodes.forEach(n => children.set(n.id, []));
+  // Robot has_part -> 根部件
+  const roots = [];
+  G.edges.forEach(e => {
+    if (e.type === "part_of") {        // src=子 → dst=父
+      if (children.has(e.dst)) children.get(e.dst).push(e.src);
+    } else if (e.type === "has_part") { // robot → 根部件
+      roots.push(e.dst);
+    }
+  });
+  return {children, roots};
+}
+
+const TCOLOR = {Robot:"#57c7ff", BodyPart:"#9085e9", Capability:"#d95926", Constraint:"#199e70"};
+
+function renderTree(){
+  const {children, roots} = buildTree();
+  const el = document.getElementById("tree");
+  let h = "";
+  function walk(id, depth){
+    const n = nodeById(id); if(!n) return;
+    const isJoint = (n.dof === undefined || n.dof === null) && n.type === "BodyPart" &&
+                    (n.torque_limit_nm !== undefined);
+    const color = n.type === "Robot" ? "#57c7ff" : "#9085e9";
+    const summary = n.weight_kg !== undefined ? `${n.weight_kg.toFixed(2)}kg` : "";
+    h += `<div class="node-row${selected===id?' sel':''}" onclick="select('${id}')">
+      <span class="dot" style="background:${color}"></span>
+      <span class="nm">${n.label||n.id}</span>
+      <span class="hint">${summary}</span>
+      <span class="id mono">${id.replace('eo:part/ti5/','')}</span>
+    </div>`;
+    const kids = children.get(id) || [];
+    if (kids.length) {
+      h += `<div class="children">`;
+      kids.forEach(k => walk(k, depth+1));
+      h += `</div>`;
+    }
+  }
+  roots.forEach(r => walk(r, 0));
+  el.innerHTML = h || '<div class="empty">无数据</div>';
+}
+
+function fmt(v, digits=3){ return v===undefined||v===null ? "—" : Number(v).toFixed(digits); }
+
+function renderParam(){
+  const el = document.getElementById("param");
+  const n = nodeById(selected);
+  if (!n) { el.innerHTML = '<div class="empty">点击左侧部件查看完整物理参数</div>'; return; }
+  document.getElementById("paramTitle").textContent = n.id;
+  const units = {weight_kg:"kg", torque_limit_nm:"N·m", grip_force_n:"N",
+                 com_x:"m", com_y:"m", com_z:"m",
+                 velocity_limit:"rad/s", joint_limit_lower:"rad", joint_limit_upper:"rad",
+                 dof:"", load_capacity_kg:"kg", max_speed_ms:"m/s"};
+  const order = ["weight_kg","dof","torque_limit_nm","grip_force_n","load_capacity_kg","max_speed_ms",
+                 "com_x","com_y","com_z","joint_limit_lower","joint_limit_upper","velocity_limit"];
+  let h = `<div class="stat-row">
+    <div class="stat"><div class="big">${fmt(n.weight_kg,2)}</div><div class="lbl">质量 (kg)</div></div>
+    <div class="stat"><div class="big">${n.torque_limit_nm!==undefined?n.torque_limit_nm:'—'}</div><div class="lbl">额定扭矩 (N·m)</div></div>
+    <div class="stat"><div class="big">${n.velocity_limit!==undefined?n.velocity_limit:'—'}</div><div class="lbl">限速 (rad/s)</div></div>
+  </div>`;
+  h += `<div class="param-grid">`;
+  for (const k of order) {
+    if (n[k] === undefined || n[k] === null) continue;
+    h += `<div class="param"><div class="k">${k}</div><div class="v">${fmt(n[k])}<span class="u">${units[k]||''}</span></div></div>`;
+  }
+  h += `</div>`;
+  // 惯性张量 3x3 矩阵
+  const I = {Ixx:n.inertia_ixx, Ixy:n.inertia_ixy, Ixz:n.inertia_ixz,
+             Iyy:n.inertia_iyy, Iyz:n.inertia_iyz, Izz:n.inertia_izz};
+  if (I.Ixx !== undefined) {
+    h += `<div class="section"><h4>惯性张量（kg·m²）</h4><div class="matrix">
+      <span class="lbl">Ixx</span><span class="lbl">Ixy</span><span class="lbl">Ixz</span>
+      <span class="cell">${fmt(I.Ixx)}</span><span class="cell">${fmt(I.Ixy)}</span><span class="cell">${fmt(I.Ixz)}</span>
+      <span class="cell">${fmt(I.Ixy)}</span><span class="cell">${fmt(I.Iyy)}</span><span class="cell">${fmt(I.Iyz)}</span>
+      <span class="cell">${fmt(I.Ixz)}</span><span class="cell">${fmt(I.Iyz)}</span><span class="cell">${fmt(I.Izz)}</span>
+    </div></div>`;
+  }
+  // 关节限位条
+  if (n.joint_limit_lower !== undefined) {
+    const lo = n.joint_limit_lower, hi = n.joint_limit_upper;
+    h += `<div class="section"><h4>关节限位（rad）</h4>
+      <div class="mono" style="font-size:13px">下限 ${fmt(lo,4)} ~ 上限 ${fmt(hi,4)} · 行程 ${fmt(hi-lo,4)}</div></div>`;
+  }
+  el.innerHTML = h;
+}
+
+function select(id){ selected = (selected===id)?null:id; renderTree(); renderParam(); }
+
+async function refresh(){
+  try{
+    G = await api("/internal/ontology/hardware-view");
+    const parts = G.nodes.filter(n=>n.type==="BodyPart");
+    const joints = parts.filter(n=>n.torque_limit_nm!==undefined && n.weight_kg!==undefined && n.joint_limit_lower!==undefined);
+    document.getElementById("partCount").textContent = parts.length;
+    document.getElementById("jointCount").textContent = joints.length;
+    document.getElementById("statusPill").innerHTML = '<span style="color:var(--ok)">● 已连接引擎</span>';
+    renderTree();
+  }catch(e){
+    document.getElementById("statusPill").innerHTML = '<span style="color:var(--bad)">● 引擎未连接</span>';
+    document.getElementById("tree").innerHTML = `<div class="empty">${e.message}<br><br>请先启动引擎：<br><code>docker compose up -d</code></div>`;
+  }
+}
+
+refresh();
+</script>
+</body>
+</html>
