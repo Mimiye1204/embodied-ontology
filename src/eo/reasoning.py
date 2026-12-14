@@ -119,6 +119,14 @@ def trace_root_cause(store: GraphStore, symptom_id: str) -> RootCauseReport:
                     entity=part.id, entity_type="BodyPart",
                     evidence=[f"{symptom_desc} ← 依赖能力 {cap.id} "
                               f"← 提供者 {part.id} 健康={health}"]))
+            # 子关节（part_of 反向）健康也参与根因：关节故障 → 功能部件能力失效
+            for child in store.in_neighbors(part.id, "part_of"):
+                ch = child.get("health", "ok")
+                if ch in ("fault", "degraded"):
+                    report.causes.append(RootCause(
+                        entity=child.id, entity_type="BodyPart",
+                        evidence=[f"{symptom_desc} ← 依赖能力 {cap.id} "
+                                  f"← 提供者 {part.id} ← 子关节 {child.id} 健康={ch}"]))
             for ev in store.in_neighbors(part.id, "affects_bodypart"):
                 if ev.get("status") != "active":
                     continue

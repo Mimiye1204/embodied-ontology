@@ -14,6 +14,7 @@ from typing import List, Optional
 
 from ..graph.base import GraphStore
 from ..graph.traversal import neighbors, traverse
+from .faults import effective_health
 from .framework import RuleContext, RuleSpec
 
 
@@ -79,9 +80,10 @@ def check_reachability(store: GraphStore, task_id: str) -> ReachabilityResult:
                 continue
             providers = in_scope
 
-        healthy = [p for p in providers if p.get("health", "ok") == "ok"]
-        degraded = [p for p in providers if p.get("health") == "degraded"]
-        faulty = [p for p in providers if p.get("health") == "fault"]
+        # 有效健康：功能部件 + 子关节（part_of 反向）中最差状态
+        healthy = [p for p in providers if effective_health(store, p.id) == "ok"]
+        degraded = [p for p in providers if effective_health(store, p.id) == "degraded"]
+        faulty = [p for p in providers if effective_health(store, p.id) == "fault"]
 
         if healthy:
             result.proof.append(f"  ✓ {cap.id}：由 {[p.id for p in healthy]} 正常提供")
