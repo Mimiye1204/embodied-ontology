@@ -26,9 +26,9 @@ class TestDeduction:
 
 class TestConstraint:
     def test_torque_exact_values(self, engine):
-        assert engine.facts[("eo:task/carry-kettle", "over_torque")].v == 0.6
-        assert engine.facts[("eo:task/carry-cup", "torque_ok")].v == 0.09
-        assert engine.facts[("eo:task/push-box", "over_torque")].v == 9.0
+        assert engine.facts[("eo:task/carry-kettle", "over_torque")].v == 4.9
+        assert engine.facts[("eo:task/carry-cup", "torque_ok")].v == 0.735
+        assert engine.facts[("eo:task/push-box", "over_torque")].v == 73.5
 
     def test_load_exact_values(self, engine):
         assert engine.facts[("eo:task/push-box", "over_load")].v == 30.0

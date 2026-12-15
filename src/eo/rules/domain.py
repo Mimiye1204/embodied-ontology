@@ -15,8 +15,10 @@ from typing import Any, List
 
 from .framework import RuleContext, RuleSpec
 
-# 力矩力臂（米）：来自约束库 expression 的物理参数占位，真实值从 URDF/标定取
-ARM_LENGTH_M = 0.3
+# 力矩力臂（米）：T170C 前臂长（肘→腕），从 URDF Joint Origin 提取（见 docs/13）
+ARM_LENGTH_M = 0.25
+# 重力加速度（m/s²）
+GRAVITY = 9.8
 
 
 def _deduce_handle(ctx: RuleContext) -> None:
@@ -72,15 +74,15 @@ def _torque_constraint(ctx: RuleContext) -> None:
             obj = _task_objects(ctx, t.id)
             if obj is None or obj.get("weight_kg") is None:
                 continue
-            torque = round(float(obj.get("weight_kg")) * ARM_LENGTH_M, 3)
+            torque = round(float(obj.get("weight_kg")) * GRAVITY * ARM_LENGTH_M, 3)
             if torque > limit:
                 ctx.assert_(t.id, "over_torque", torque, evidence=[
                     f"图: {obj.id}.weight_kg = {obj.get('weight_kg')} kg × "
-                    f"力臂 {ARM_LENGTH_M} m = {torque} N·m > 约束 {c.id} 阈值 {limit} N·m"])
+                    f"g {GRAVITY} × 力臂 {ARM_LENGTH_M} m = {torque} N·m > 约束 {c.id} 阈值 {limit} N·m"])
             else:
                 ctx.assert_(t.id, "torque_ok", torque, evidence=[
                     f"图: {obj.id}.weight_kg = {obj.get('weight_kg')} kg × "
-                    f"力臂 {ARM_LENGTH_M} m = {torque} N·m ≤ 约束 {c.id} 阈值 {limit} N·m"])
+                    f"g {GRAVITY} × 力臂 {ARM_LENGTH_M} m = {torque} N·m ≤ 约束 {c.id} 阈值 {limit} N·m"])
 
 
 def _load_constraint(ctx: RuleContext) -> None:

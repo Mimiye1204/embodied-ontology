@@ -26,7 +26,7 @@ def test_forward_chain_compat(store):
     assert ("eo:object/cup", "graspable", True) in facts            # 有把手⇒可抓取
     assert ("eo:object/egg", "needs_force_control", True) in facts  # 易碎⇒需力控
     assert ("eo:object/cup-slip", "grip_factor", 1.5) in facts      # 湿滑⇒力度×1.5
-    assert ("eo:task/carry-kettle", "over_torque", 0.6) in facts    # 力矩超限
+    assert ("eo:task/carry-kettle", "over_torque", 4.9) in facts    # 力矩超限
     assert ("eo:task/push-box", "over_load", 30.0) in facts         # 负载超限
     assert trace and any(t.rule_name == "has_handle⇒graspable" for t in trace)
 

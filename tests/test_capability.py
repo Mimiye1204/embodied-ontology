@@ -19,7 +19,7 @@ def test_capability_dictionary(store):
     assert arm["dof"] == 7
     # 能力 + 约束（力矩阈值在约束库，ADR：约束是唯一数值来源）
     assert any(c["code"] == "power-grasp" for c in robot["capabilities"])
-    assert any(c["constraint_type"] == "torque" and c["threshold"] == 0.5
+    assert any(c["constraint_type"] == "torque" and c["threshold"] == 4.15
                for c in robot["constraints"])
 
 

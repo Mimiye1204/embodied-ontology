@@ -11,7 +11,7 @@ class TestInterceptorBoundary:
         """抬高力矩阈值 → 原本超限的「端满水壶」不再触发 torque 拦截。"""
         before = {h.kind for h in intercept_action(crud.store, "eo:task/carry-kettle")}
         assert "torque" in before
-        crud.set_property("eo:constraint/wrist-torque-limit", "threshold", 1.0)
+        crud.set_property("eo:constraint/wrist-torque-limit", "threshold", 10.0)
         after = {h.kind for h in intercept_action(crud.store, "eo:task/carry-kettle")}
         assert "torque" not in after, "约束库阈值应是拦截判定的唯一数值来源"
 

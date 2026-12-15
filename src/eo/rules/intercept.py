@@ -73,7 +73,7 @@ def _torque_interceptor(store: GraphStore, task_id: str) -> Optional[Interceptio
     for c in _constraints(store, "torque"):
         if c.get("threshold") is None:
             continue
-        torque = round(float(obj.get("weight_kg")) * ARM_LENGTH_M, 3)
+        torque = round(float(obj.get("weight_kg")) * GRAVITY * ARM_LENGTH_M, 3)
         if torque > c.get("threshold"):
             if obj.get("is_container"):
                 fallback = "溯因改写：先执行「倒水」减轻负载，再拿取"

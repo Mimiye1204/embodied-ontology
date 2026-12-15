@@ -98,8 +98,8 @@ parts:
             label: 左腕六维力传感器
             capabilities: [force-control]
             constraints:
-              - {code: wrist-torque-limit, type: torque, threshold: 0.5, unit: Nm,
-                 expression: "τ = m·g·l ≤ 0.5 N·m（l=0.3 m）",
+              - {code: wrist-torque-limit, type: torque, threshold: 4.15, unit: Nm,
+                 expression: "τ = m·g·l ≤ 4.15 N·m（l=0.25 m，额定腕扭矩 8.3 ÷ 安全系数 2）",
                  rewrite: "先减轻负载（容器可倒水）或缩短力臂/双手协作"}
 
       - id: right-arm

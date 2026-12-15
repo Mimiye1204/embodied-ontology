@@ -4,7 +4,7 @@
 核心价值在**跨层一致性**：
   - 对象层：数据清单实体数 == 图节点数
   - 链路层：数据清单 Link 槽目标数 == 图边数（无悬空）
-  - 规则层：关键事实精确值（over_torque=0.6 / grip_factor=1.5）
+  - 规则层：关键事实精确值（over_torque=4.9 / grip_factor=1.5）
   - 动作层：dispatch 写回 verdict/status 且经 Gate A 再校验
   - 写路径：create/update/delete 贯穿 图 ↔ JSON-LD 导出 ↔ 能力视图
   - 导出层：JSON-LD round-trip 无损；能力视图能力集合 == 图能力集合
@@ -112,14 +112,14 @@ def run_selfcheck(data_path: str, robot_id: Optional[str] = "eo:robot/ti5") -> L
     eng.run()
     f = eng.facts
     c.sub(f.get(("eo:task/carry-kettle", "over_torque")) and
-          f[("eo:task/carry-kettle", "over_torque")].v == 0.6, "over_torque≠0.6")
+          f[("eo:task/carry-kettle", "over_torque")].v == 4.9, "over_torque≠4.9")
     c.sub(f.get(("eo:object/cup-slip", "grip_factor")) and
           f[("eo:object/cup-slip", "grip_factor")].v == 1.5, "grip_factor≠1.5")
     c.sub(f.get(("eo:task/push-box", "over_load")) and
           f[("eo:task/push-box", "over_load")].v == 30.0, "over_load≠30.0")
     c.sub(("eo:object/cup", "graspable") in f, "缺 graspable 演绎事实")
     c.passed = all(c.checks)
-    c.detail = f"{len(f)} 事实（关键值 over_torque=0.6 / grip_factor=1.5 / over_load=30.0）"
+    c.detail = f"{len(f)} 事实（关键值 over_torque=4.9 / grip_factor=1.5 / over_load=30.0）"
     results.append(c)
 
     # ------------------------------------------------------ 6. 动作联调
