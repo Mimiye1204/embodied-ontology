@@ -35,6 +35,7 @@ from eo.rules import check_reachability, intercept_action
 from eo.storage import make_graph_store, make_telemetry_store
 from eo.timeseries.binding import BindingRegistry
 from eo.views import build_capability_view
+from eo.whatif import WhatIfEngine
 
 INTERNAL_TOKEN = os.environ.get("ONTOLOGY_INTERNAL_TOKEN", "test-ontology-token")
 
@@ -285,3 +286,19 @@ def hardware_view(_: bool = Depends(auth)):
                  for e in hw_crud.store.edges()]
         _hardware_graph = {"nodes": nodes, "edges": edges}
     return _hardware_graph
+
+
+# ---- ⑧ What-if 反事实推演（通用化）----
+
+class WhatIfRequest(BaseModel):
+    changes: list[dict] = Field(default_factory=list)
+
+
+@app.post("/internal/ontology/what-if")
+def what_if(req: WhatIfRequest, _: bool = Depends(auth)):
+    """反事实推演：应用假设变更，重推，对比当前世界（不落库、不改原世界）。
+
+    changes 示例：[{"id": "eo:part/ti5/arm", "health": "fault"}]
+    """
+    wi = WhatIfEngine(crud)
+    return wi.counterfactual(req.changes).to_dict()
