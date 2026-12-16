@@ -239,6 +239,7 @@ classes:
       - health
       - load_capacity_kg
       - torque_limit_nm
+      - rated_torque_nm
       - grip_force_n
       - max_speed_ms
       - provides_capability
@@ -460,7 +461,10 @@ slots:
     description: 负载能力 kg
   torque_limit_nm:
     range: torque_nm
-    description: 力矩上限 N·m
+    description: 峰值转矩（启停峰值，短时过载能力，URDF Limit Effort）N·m
+  rated_torque_nm:
+    range: torque_nm
+    description: 额定转矩（持续工作能力，PRO-2 表 2-1）N·m
   grip_force_n:
     range: force_n
     description: 抓握力上限 N

@@ -76,7 +76,8 @@ def generate_entities(bp: Dict[str, Any],
             "health": "ok", "created_at": created_at,
         }
         # 标量槽：基础 + 真实物理参数（URDF T170C-V1.1）
-        for slot in ("dof", "load_capacity_kg", "torque_limit_nm", "grip_force_n",
+        for slot in ("dof", "load_capacity_kg", "torque_limit_nm", "rated_torque_nm",
+                     "grip_force_n",
                      "max_speed_ms", "weight_kg",
                      "com_x", "com_y", "com_z",
                      "inertia_ixx", "inertia_ixy", "inertia_ixz",

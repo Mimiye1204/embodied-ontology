@@ -20,6 +20,7 @@ joints:
     joint_limit_upper: 0.17444
     velocity_limit: 2.3038
     torque_limit_nm: 497.0
+    rated_torque_nm: 328.0
   fold-p1:
     weight_kg: 8.102632
     com_x: 0.00299867
@@ -35,6 +36,7 @@ joints:
     joint_limit_upper: 1.57
     velocity_limit: 4.6077
     torque_limit_nm: 267.0
+    rated_torque_nm: 169.0
   fold-p2:
     weight_kg: 9.519605
     com_x: 0.00606656
@@ -50,6 +52,7 @@ joints:
     joint_limit_upper: 0.0
     velocity_limit: 4.6077
     torque_limit_nm: 267.0
+    rated_torque_nm: 169.0
   fold-p3:
     weight_kg: 2.2654317
     com_x: 0.0
@@ -65,6 +68,7 @@ joints:
     joint_limit_upper: 0.56
     velocity_limit: 6.3879
     torque_limit_nm: 69.0
+    rated_torque_nm: 50.0
   waist-y:
     weight_kg: 12.298255
     com_x: -0.02500623
@@ -80,6 +84,7 @@ joints:
     joint_limit_upper: 1.57
     velocity_limit: 6.3879
     torque_limit_nm: 69.0
+    rated_torque_nm: 50.0
   l-shoulder-p:
     weight_kg: 0.96131632
     com_x: -0.00459107
@@ -95,6 +100,7 @@ joints:
     joint_limit_upper: 3.14
     velocity_limit: 7.12
     torque_limit_nm: 42.0
+    rated_torque_nm: 30.0
   l-shoulder-r:
     weight_kg: 0.86209493
     com_x: 0.00093615
@@ -110,6 +116,7 @@ joints:
     joint_limit_upper: 1.4828
     velocity_limit: 7.12
     torque_limit_nm: 42.0
+    rated_torque_nm: 30.0
   l-shoulder-y:
     weight_kg: 0.92681372
     com_x: -0.00171186
@@ -125,6 +132,7 @@ joints:
     joint_limit_upper: 3.14
     velocity_limit: 10.16
     torque_limit_nm: 23.0
+    rated_torque_nm: 9.6
   l-elbow-y:
     weight_kg: 0.65776738
     com_x: 0.00192016
@@ -140,6 +148,7 @@ joints:
     joint_limit_upper: 2.45
     velocity_limit: 10.16
     torque_limit_nm: 23.0
+    rated_torque_nm: 9.6
   l-wrist-p:
     weight_kg: 0.55599118
     com_x: -4.62e-06
@@ -155,6 +164,7 @@ joints:
     joint_limit_upper: 3.14
     velocity_limit: 8.38
     torque_limit_nm: 8.3
+    rated_torque_nm: 5.0
   l-wrist-y:
     weight_kg: 0.27349198
     com_x: -0.00354049
@@ -170,6 +180,7 @@ joints:
     joint_limit_upper: 1.0467
     velocity_limit: 9.42
     torque_limit_nm: 3.3
+    rated_torque_nm: 2.4
   l-wrist-r:
     weight_kg: 0.26907088
     com_x: 0.00300757
@@ -185,6 +196,7 @@ joints:
     joint_limit_upper: 1.57
     velocity_limit: 9.42
     torque_limit_nm: 3.3
+    rated_torque_nm: 2.4
   r-shoulder-p:
     weight_kg: 0.96131486
     com_x: -0.00459103
@@ -200,6 +212,7 @@ joints:
     joint_limit_upper: 3.14
     velocity_limit: 7.12
     torque_limit_nm: 42.0
+    rated_torque_nm: 30.0
   r-shoulder-r:
     weight_kg: 0.86214408
     com_x: 0.00093728
@@ -215,6 +228,7 @@ joints:
     joint_limit_upper: 1.4828
     velocity_limit: 7.12
     torque_limit_nm: 42.0
+    rated_torque_nm: 30.0
   r-shoulder-y:
     weight_kg: 0.92679273
     com_x: -0.00171147
@@ -230,6 +244,7 @@ joints:
     joint_limit_upper: 3.14
     velocity_limit: 10.16
     torque_limit_nm: 23.0
+    rated_torque_nm: 9.6
   r-elbow-y:
     weight_kg: 0.65792064
     com_x: 0.00523896
@@ -245,6 +260,7 @@ joints:
     joint_limit_upper: 0.0
     velocity_limit: 10.16
     torque_limit_nm: 23.0
+    rated_torque_nm: 9.6
   r-wrist-p:
     weight_kg: 0.55596458
     com_x: 0.00490662
@@ -260,6 +276,7 @@ joints:
     joint_limit_upper: 3.14
     velocity_limit: 8.38
     torque_limit_nm: 8.3
+    rated_torque_nm: 5.0
   r-wrist-y:
     weight_kg: 0.27303316
     com_x: -0.00347382
@@ -275,6 +292,7 @@ joints:
     joint_limit_upper: 1.0467
     velocity_limit: 9.42
     torque_limit_nm: 3.3
+    rated_torque_nm: 2.4
   r-wrist-r:
     weight_kg: 0.26278159
     com_x: 0.00856455
@@ -290,6 +308,7 @@ joints:
     joint_limit_upper: 1.8
     velocity_limit: 9.42
     torque_limit_nm: 3.3
+    rated_torque_nm: 2.4
   neck-y:
     weight_kg: 0.38401594
     com_x: -1.023e-05
@@ -305,6 +324,7 @@ joints:
     joint_limit_upper: 1.57
     velocity_limit: 8.38
     torque_limit_nm: 8.3
+    rated_torque_nm: 5.0
   neck-p:
     weight_kg: 0.2708254
     com_x: -0.00277948
@@ -320,6 +340,7 @@ joints:
     joint_limit_upper: 0.785
     velocity_limit: 9.42
     torque_limit_nm: 3.3
+    rated_torque_nm: 2.4
   neck-r:
     weight_kg: 3.4796767
     com_x: 0.36024716
@@ -335,3 +356,4 @@ joints:
     joint_limit_upper: 0.52333
     velocity_limit: 9.42
     torque_limit_nm: 3.3
+    rated_torque_nm: 2.4

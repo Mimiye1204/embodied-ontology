@@ -8,6 +8,7 @@
 用 yaml.safe_dump 序列化，确保 float 被正确写回（避免科学计数法被误读成字符串）。
 """
 import csv
+import json
 import os
 
 import yaml
@@ -15,6 +16,8 @@ import yaml
 CSV = r"D:\Ti\Ti5ROBOT_PACKAGE\Ti5_ROS\TI5_ROS2_v1.0.1\ros2\src\ti5_description\T170C-V1.1-URDF-1.0\urdf\T170C-V1.1-URDF-1.0.csv"
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    "hardware", "ti5_physics.yaml")
+SPECS = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                    "examples", "motor_specs.json"), encoding="utf-8"))
 
 # 关节名 → ti5.yaml 关节 id（小写连字符）
 JOINT_ID = {
@@ -39,6 +42,20 @@ def to_float(v):
         return float(v)
     except ValueError:
         return v
+
+
+def rated_torque(peak: float):
+    """峰值转矩 → 额定转矩（按 101 减速比，T170C gear_ratio）。"""
+    if peak is None:
+        return None
+    for s in SPECS:
+        for i, p in enumerate(s["peak_torque"]):
+            if abs(p - peak) < 0.01:
+                for j, r in enumerate(s["gear_ratios"]):
+                    if r == 101:
+                        return float(s["rated_torque"][j])   # 强制 float，避免 yaml 写成 int
+                return None
+    return None
 
 
 def main():
@@ -66,6 +83,9 @@ def main():
             "velocity_limit": to_float(r.get("Limit Velocity")),
             "torque_limit_nm": to_float(r.get("Limit Effort")),
         }
+        # 额定转矩：从峰值匹配 CRA 型号，按 101 减速比查表
+        peak = joints[JOINT_ID[jn]]["torque_limit_nm"]
+        joints[JOINT_ID[jn]]["rated_torque_nm"] = rated_torque(peak)
 
     header = ("# ============================================================================\n"
               "# T170C 22 关节真实物理参数（自动生成，勿手改）\n"
