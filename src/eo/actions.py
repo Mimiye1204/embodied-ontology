@@ -224,16 +224,25 @@ def _cancel_task(ctx: ActionContext, **p: Any) -> ActionResult:
 
 
 def _report_fault(ctx: ActionContext, **p: Any) -> ActionResult:
-    """fault.report：按故障模式库上报（建事件 + 部件置 fault + 传播）。"""
+    """fault.report：按故障模式库上报（建事件 + 部件置 fault + 传播）。
+
+    支持关节级故障：关节故障模式（如 motor-overload/encoder-error）的 affects_bodypart
+    为空，需通过 bodypart_id 动态指定具体关节。
+    """
     mode_id = p["mode_id"]
     mode = ctx.crud.get(mode_id)
     # affects_bodypart 是多值 Link：原始数据为列表，但 hydrate 回读（Neo4j→实体）
     # 单值时会拍平成字符串，这里统一归一为列表，避免迭代成单字符。
     affects = mode.get("affects_bodypart", []) if mode else []
     parts = list(affects) if isinstance(affects, list) else ([affects] if affects else [])
+    # 关节故障模式无静态 affects_bodypart：用传入的 bodypart_id 动态指定
+    if not parts:
+        bp = p.get("bodypart_id")
+        if bp and ctx.crud.get(bp):
+            parts = [bp]
     if not parts:
         return ActionResult(False, "fault.report", target=mode_id,
-                            messages=[f"模式 {mode_id} 不存在或无关联部件"])
+                            messages=[f"模式 {mode_id} 不存在或无关联部件（关节故障需传 bodypart_id）"])
     reporter = robot_of_part(ctx.crud.store, parts[0])
     # 事件 id 从库中续号（跨进程防冲突）
     seq = ctx._next_seq("eo:event/action-")
@@ -311,7 +320,7 @@ def build_registry(crud: OntologyCRUD, rules: Optional[Any] = None,
         _cancel_task, params={"task_id": "str"},
         targets=["Task"], target_param="task_id"))
     reg.register(Action(
-        "fault.report", "按故障模式库上报故障：建事件 + 传播",
+        "fault.report", "按故障模式库上报故障：建事件 + 传播（关节故障可传 bodypart_id）",
         _report_fault, params={"mode_id": "str"},
         targets=["FaultMode"], target_param="mode_id"))
     reg.register(Action(

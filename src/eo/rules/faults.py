@@ -81,13 +81,18 @@ def propagate_fault_event(store: GraphStore, event_id: str) -> FaultImpact:
         impact.faulty_parts = sorted(p.id for p in store.out_neighbors(mode.id, "affects_bodypart"))
         impact.lost_capabilities = sorted(
             c.id for c in store.out_neighbors(mode.id, "affects_capability"))
-    else:
-        # 兜底：无模式，按事件直接关联部件做结构化传播
+
+    # 模式库无静态 affects_bodypart 时（如关节故障模式，动态指定关节），
+    # 回退到事件直接关联部件，并沿 part_of 上溯到功能部件推导能力失效。
+    if not impact.faulty_parts:
         for part in store.out_neighbors(event_id, "affects_bodypart"):
             impact.faulty_parts.append(part.id)
-            impact.lost_capabilities += sorted(
-                c.id for c in store.out_neighbors(part.id, "provides_capability"))
+            for provider in provide_chain(store, part.id):
+                for c in store.out_neighbors(provider, "provides_capability"):
+                    impact.lost_capabilities.append(c.id)
 
+    impact.faulty_parts = sorted(set(impact.faulty_parts))
+    impact.lost_capabilities = sorted(set(impact.lost_capabilities))
     impact.affected_tasks = _tasks_of_capabilities(store, impact.lost_capabilities)
     return impact
 
