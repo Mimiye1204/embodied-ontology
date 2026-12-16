@@ -1,0 +1,15 @@
+[
+  {"model": "CRA-RI30-40-PRO-2", "gear_ratios": [51, 101], "peak_torque": [3.3, 4.8], "avg_torque": [2.3, 3.3], "rated_torque": [1.8, 2.4]},
+  {"model": "CRA-RI40-52-PRO-2", "gear_ratios": [51, 101], "peak_torque": [8.3, 11], "avg_torque": [5.5, 8.9], "rated_torque": [3.5, 5]},
+  {"model": "CRA-RI50-60-PRO-2", "gear_ratios": [51, 81, 101], "peak_torque": [23, 29, 34], "avg_torque": [8.6, 13.5, 13.5], "rated_torque": [6.6, 9.6, 9.6]},
+  {"model": "CRA-RI50-70-PRO-2", "gear_ratios": [51, 81, 101], "peak_torque": [23, 29, 34], "avg_torque": [8.6, 13.5, 13.5], "rated_torque": [6.6, 9.6, 9.6]},
+  {"model": "CRA-RI60-70-PRO-2", "gear_ratios": [51, 81, 101, 121], "peak_torque": [42, 53, 66, 66], "avg_torque": [32, 33, 49, 49], "rated_torque": [19.8, 27.5, 30, 30]},
+  {"model": "CRA-RI60-80-PRO-2", "gear_ratios": [51, 81, 101, 121], "peak_torque": [42, 53, 66, 66], "avg_torque": [32, 33, 49, 49], "rated_torque": [19.8, 27.5, 30, 30]},
+  {"model": "CRA-RI70-80-PRO-2", "gear_ratios": [51, 81, 101, 121], "peak_torque": [69, 91, 102, 108], "avg_torque": [42, 58, 61, 61], "rated_torque": [32, 42, 50, 50]},
+  {"model": "CRA-RI70-90-PRO-2", "gear_ratios": [51, 81, 101, 121], "peak_torque": [69, 91, 102, 108], "avg_torque": [42, 58, 61, 61], "rated_torque": [32, 42, 50, 50]},
+  {"model": "CRA-RI80-97-PRO-2", "gear_ratios": [51, 81, 101, 121, 161], "peak_torque": [121, 169, 194, 207, 217], "avg_torque": [68.5, 107, 133, 133, 133], "rated_torque": [48, 78, 84, 84, 84]},
+  {"model": "CRA-RI80-110-PRO-2", "gear_ratios": [51, 81, 101, 121, 161], "peak_torque": [121, 169, 194, 207, 217], "avg_torque": [68.5, 107, 133, 133, 133], "rated_torque": [48, 78, 84, 84, 84]},
+  {"model": "CRA-RI100-120-PRO-2", "gear_ratios": [51, 81, 101, 121, 161], "peak_torque": [267, 376, 411, 436, 459], "avg_torque": [133, 206, 267, 267, 267], "rated_torque": [94, 146, 169, 169, 169]},
+  {"model": "CRA-RI100-142-PRO-2", "gear_ratios": [51, 81, 101, 121, 161], "peak_torque": [267, 376, 411, 436, 459], "avg_torque": [133, 206, 267, 267, 267], "rated_torque": [94, 146, 169, 169, 169]},
+  {"model": "CRA-RI110-170-PRO-2", "gear_ratios": [51, 81, 101, 121, 161], "peak_torque": [497, 641, 702, 762, 800], "avg_torque": [242, 351, 460, 557, 557], "rated_torque": [169, 255, 328, 363, 363]}
+]

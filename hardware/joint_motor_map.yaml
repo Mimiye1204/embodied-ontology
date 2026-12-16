@@ -1,0 +1,117 @@
+# ============================================================================
+# 关节 → CRA 型号 → 额定转矩 映射（自动生成，勿手改）
+# 峰值转矩：URDF T170C Limit Effort；型号：examples/motor_specs.json（PRO-2 表 2-1）
+# 额定转矩按 101 减速比查表（T170C gear_ratio=101）
+# 生成：tools/gen_joint_motor_map.py
+# ============================================================================
+joints:
+  fold-r:
+    peak_torque_nm: 497.0
+    motor_model: CRA-RI110-170-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 328
+  fold-p1:
+    peak_torque_nm: 267.0
+    motor_model: CRA-RI100-120-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 169
+  fold-p2:
+    peak_torque_nm: 267.0
+    motor_model: CRA-RI100-120-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 169
+  fold-p3:
+    peak_torque_nm: 69.0
+    motor_model: CRA-RI70-80-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 50
+  waist-y:
+    peak_torque_nm: 69.0
+    motor_model: CRA-RI70-80-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 50
+  l-shoulder-p:
+    peak_torque_nm: 42.0
+    motor_model: CRA-RI60-70-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 30
+  l-shoulder-r:
+    peak_torque_nm: 42.0
+    motor_model: CRA-RI60-70-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 30
+  l-shoulder-y:
+    peak_torque_nm: 23.0
+    motor_model: CRA-RI50-60-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 9.6
+  l-elbow-y:
+    peak_torque_nm: 23.0
+    motor_model: CRA-RI50-60-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 9.6
+  l-wrist-p:
+    peak_torque_nm: 8.3
+    motor_model: CRA-RI40-52-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 5
+  l-wrist-y:
+    peak_torque_nm: 3.3
+    motor_model: CRA-RI30-40-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 2.4
+  l-wrist-r:
+    peak_torque_nm: 3.3
+    motor_model: CRA-RI30-40-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 2.4
+  r-shoulder-p:
+    peak_torque_nm: 42.0
+    motor_model: CRA-RI60-70-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 30
+  r-shoulder-r:
+    peak_torque_nm: 42.0
+    motor_model: CRA-RI60-70-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 30
+  r-shoulder-y:
+    peak_torque_nm: 23.0
+    motor_model: CRA-RI50-60-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 9.6
+  r-elbow-y:
+    peak_torque_nm: 23.0
+    motor_model: CRA-RI50-60-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 9.6
+  r-wrist-p:
+    peak_torque_nm: 8.3
+    motor_model: CRA-RI40-52-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 5
+  r-wrist-y:
+    peak_torque_nm: 3.3
+    motor_model: CRA-RI30-40-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 2.4
+  r-wrist-r:
+    peak_torque_nm: 3.3
+    motor_model: CRA-RI30-40-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 2.4
+  neck-y:
+    peak_torque_nm: 8.3
+    motor_model: CRA-RI40-52-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 5
+  neck-p:
+    peak_torque_nm: 3.3
+    motor_model: CRA-RI30-40-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 2.4
+  neck-r:
+    peak_torque_nm: 3.3
+    motor_model: CRA-RI30-40-PRO-2
+    peak_ratio: 51
+    rated_torque_nm: 2.4
