@@ -41,7 +41,7 @@ INTERNAL_TOKEN = os.environ.get("ONTOLOGY_INTERNAL_TOKEN", "test-ontology-token"
 
 app = FastAPI(title="具身本体论引擎 API", version="1.0.0")
 
-# 演示控制台允许浏览器跨域调用（demo-console.html 可 file:// 打开直连 8091）
+# 允许浏览器跨域调用（前端页面可 file:// 打开直连 8091）
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
